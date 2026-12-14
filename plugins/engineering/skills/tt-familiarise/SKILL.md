@@ -94,7 +94,11 @@ How to talk and Flow below all still apply; these are the differences:
 - **Close.** Ask for confirmation as in **Close** below, with the summary from
   `focus-summary.sh` in the question text (it adds the wanted change); also show
   the Change facts, in the prose before the question (the same rule: silence is
-  not confirmation). Then offer, with
+  not confirmation).
+
+  **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-familiarise"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+  Then offer, with
   `AskUserQuestion`: **write the lite brief now** (invoke `tt-lite-brief` with
   the Focus Log path) · **write it in a new session** (follow
   `<common>/session-handoff.md`; the session starts the lite brief) ·
@@ -198,7 +202,7 @@ them the code a piece at a time and following their direction.
    not in the working tree. If the engineer wants their working tree instead
    (for example to explore local changes), record that in the log and cite
    without a commit.
-4. Create `<fam>/focus-log.md` from the template and `<fam>/research/`.
+4. If `<fam>/focus-log.md` already exists and you were not asked to resume it, keep the earlier one first: run `bash "<common>/scripts/keep-earlier.sh" "<doc folder>" ".tt/<Prefix> - Familiarisation/focus-log.md"` and say in one line where the copy went (the script prints its path). Then create `<fam>/focus-log.md` from the template and `<fam>/research/`.
 
 ### 2. Map
 
@@ -261,7 +265,9 @@ When the engineer says the focus is right, or asks to stop:
 2. On confirmation, set the log's Status to `Focus confirmed <YYYY-MM-DD>`, then
    record it (silent, best-effort; `<common>/events.md`):
    `bash "<common>/scripts/tt-event.sh" emit explore.focus_confirmed --prefix "<Prefix>" --folder "<feature folder>" --skill tt-familiarise`.
-3. Offer the next step with `AskUserQuestion`: **write it up now**
+3. **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-familiarise"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+   Offer the next step with `AskUserQuestion`: **write it up now**
    (invoke `tt-familiarisation-doc` with the Focus Log path) · **write it up
    in a new session** (follow `<common>/session-handoff.md` with
    `--stage "Familiarisation Doc" --run '/tt-familiarisation-doc "<focus log>"'`)

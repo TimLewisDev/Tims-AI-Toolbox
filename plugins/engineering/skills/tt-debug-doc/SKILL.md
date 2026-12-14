@@ -58,8 +58,11 @@ removes them and closes properly. Re-run the check after.
 bash "<scripts>/debug-doc.sh" "<debug log>" "<doc folder>/<Prefix> - Debug Report.md"
 ```
 
-It refuses to overwrite a report: if one exists, ask whether to replace it
-(delete it first) or stop. If sibling documents in the folder begin with a
+It refuses to overwrite a report: if one exists, ask whether to replace it or
+stop. To replace it, first keep the earlier one: run
+`bash "<scripts>/keep-earlier.sh" "<doc folder>" "<Prefix> - Debug Report.md"`
+and say in one line where the copy went. Then delete the report and render
+again. If sibling documents in the folder begin with a
 header or tag block, add the same block to the top of the report with one Edit.
 
 ### 3. Verify references
@@ -87,6 +90,8 @@ it with `tt-lite-brief`.
 
 Record that the report is written (silent, best-effort; `<common>/events.md`):
 `bash "<scripts>/tt-event.sh" emit debug.report_written --prefix "<Prefix>" --folder "<feature folder>" --skill tt-debug-doc`.
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-debug-doc"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
 
 If the root cause is confirmed, ask what next (`AskUserQuestion`,
 `<common>/orchestration.md` §8): **Plan the fix now** (invoke `tt-lite-brief`

@@ -5,8 +5,8 @@ set -u
 
 usage() {
 	cat >&2 <<'EOF'
-usage: stages.sh show [--tsv] [--phase <phase>] <folder>
-       stages.sh set [--phase <phase>] <folder> <stage> on|off
+usage: stages.sh show [--tsv] <folder>
+       stages.sh set <folder> <stage> on|off
        stages.sh check <folder>
        stages.sh skip-challenge [--check] <folder> <stage> [reason]
 
@@ -15,20 +15,22 @@ stage left out; no file means every stage is included.
 
 Stages (key, in workflow order):
   explore       Explore (Familiarisation)      can be left out
-  plan          Plan                           leaves out the Breakdown too: a Lite
-                                               Brief replaces both (the lite route)
-  requirements  Requirements                   always included
+  debug         Debug                          can be left out
+  plan          Plan                           can be left out; the Breakdown is a separate stage
+  requirements  Requirements                   always included inside a plan
   scope         Scope & Constraints            can be left out
   approach      Approach                       can be left out
-  design        Technical Design               always included
+  design        Technical Design               always included inside a plan
   whole-plan    Whole plan challenge           can be left out
-  signoff       Sign-off                       always included
-  breakdown     Task Breakdown                 follows Plan
-  build         Build                          always included
+  signoff       Sign-off                       always included inside a plan
+  breakdown     Task Breakdown                 can be left out
+  build         Build                          can be left out
   review        Review                         can be left out
+  merge         Merge                          can be left out
 
-A stage is locked once its work has begun. set refuses a locked stage, a stage
-that cannot be left out, or an unknown stage (exit 1; the reason on stderr).
+Any stage can be left out, or put back, at any time, except Requirements,
+Technical Design and Sign-off, which stay on inside a plan. set refuses
+those, or an unknown stage (exit 1; the reason on stderr).
 
 skip-challenge closes a stage of the draft plan whose adversary challenge is
 pending (explore, requirements, scope, approach, design, whole-plan) without
@@ -38,21 +40,13 @@ nothing; exit 1 with the reason when the challenge isn't pending.
 
 show --tsv prints, per stage: key label level on locked why
   level: top, or plan for the planning stages (their parent is Plan)
-  on: on or off (off while Plan is off); locked: 1 or 0; why: the reason if locked
-
---phase gives the phase workflow-state.sh would report for the folder, so this
-script does not run it. The accepted values are exploring, explored, planning,
-signed-off, breakdown-draft, breakdown-written, building, complete,
-breakdown-orphan, empty, lite-focus, lite-brief, debugging, debug-done and
-debugged; anything else is a usage error.
+  on: on or off (the planning stages are off while Plan is off); locked: 1 or 0; why: the reason if locked
 
 Exit: 0 ok, 1 refused or findings, 2 usage error.
 EOF
 }
 
-here=${0%[/\\]*}
-[ "$here" = "$0" ] && here=.
-KEYS="explore plan requirements scope approach design whole-plan signoff breakdown build review"
+KEYS="explore debug plan requirements scope approach design whole-plan signoff breakdown build review merge"
 
 # The lookups below set a global (LABEL, TITLE, LEVEL) rather than print, so the
 # show loop starts no process.
@@ -60,6 +54,7 @@ label_of() {
 	LABEL=""
 	case $1 in
 	explore) LABEL="Familiarisation" ;;
+	debug) LABEL="Debug" ;;
 	plan) LABEL="Plan" ;;
 	requirements) LABEL="Requirements" ;;
 	scope) LABEL="Scope & Constraints" ;;
@@ -70,6 +65,7 @@ label_of() {
 	breakdown) LABEL="Task Breakdown" ;;
 	build) LABEL="Build" ;;
 	review) LABEL="Review" ;;
+	merge) LABEL="Merge" ;;
 	esac
 }
 # the name shown to a person for a top-level row
@@ -80,31 +76,13 @@ valid_key() { case " $KEYS " in *" $1 "*) return 0 ;; esac; return 1; }
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 tsv=0
-PHASE=""
-have_phase=0
-# Options come right after the command word, in any order, up to the first
-# argument that is not one. --tsv is for show only; --phase for show and set.
-# On any other command they are positional arguments, as they always were.
-if [ "$cmd" = show ] || [ "$cmd" = set ]; then
+# --tsv comes right after show; on any other command it is a positional argument, as it always was.
+if [ "$cmd" = show ]; then
 	while [ $# -gt 0 ]; do
 		case $1 in
 		--tsv)
-			[ "$cmd" = show ] || break
 			[ $tsv = 0 ] || { usage; exit 2; }
 			tsv=1; shift ;;
-		--phase)
-			[ $have_phase = 0 ] || { usage; exit 2; }
-			[ $# -ge 2 ] || { usage; exit 2; }
-			# The accepted phases are the ones workflow-state.sh reports; keep this
-			# list in step with it.
-			case $2 in
-			exploring | explored | planning | signed-off | breakdown-draft | breakdown-written | building | complete | breakdown-orphan | empty | lite-focus | lite-brief | debugging | debug-done | debugged) ;;
-			*)
-				echo "stages.sh: unknown phase: $2 (use one of: exploring, explored, planning, signed-off, breakdown-draft, breakdown-written, building, complete, breakdown-orphan, empty, lite-focus, lite-brief, debugging, debug-done, debugged)" >&2
-				exit 2 ;;
-			esac
-			PHASE=$2; have_phase=1
-			shift 2 ;;
 		*) break ;;
 		esac
 	done
@@ -132,25 +110,6 @@ fi
 # is_off <key>: the profile leaves the stage out
 is_off() { case $OFF in *$'\t'"$1"$'\t'*) return 0 ;; esac; return 1; }
 
-# PHASE: where the folder's documents stand (workflow-state.sh's first primary
-# row). Looked up only when a stage needs it, and not at all when --phase gave it.
-get_phase() {
-	[ -n "$PHASE" ] && return 0
-	local out l r r2 third
-	out=$(bash "$here/workflow-state.sh" --tsv "$dir" 2>/dev/null)
-	PHASE=empty
-	while IFS= read -r l || [ -n "$l" ]; do
-		case $l in *$'\t'*) ;; *) continue ;; esac
-		r=${l#*$'\t'}
-		case $r in *$'\t'*) ;; *) continue ;; esac
-		if [ "${r%%$'\t'*}" = primary ]; then
-			r2=${r#*$'\t'}
-			third=${r2%%$'\t'*}
-			[ -n "$third" ] && PHASE=$third
-			break
-		fi
-	done <<<"$out"
-}
 
 # the draft plan, if there is one
 draft=""
@@ -206,51 +165,18 @@ plan_off() { is_off plan; }
 
 # lock_of <key>: sets WHY to the reason the stage cannot change now; empty when it can
 lock_of() {
-	local k=$1 st
 	WHY=""
-	case $k in
-	build) WHY="Build is always part of the workflow."; return ;;
-	requirements | design | signoff) WHY="Always included: the breakdown depends on what this stage writes."; return ;;
-	esac
-	[ "$k" = review ] && return
-	get_phase
-	case $PHASE in building | complete) WHY="Building has started."; return ;; esac
-	case $k in
-	plan | breakdown)
-		[ "$PHASE" = empty ] || WHY="Work has started; the route cannot change now."
-		return ;;
-	explore)
-		if plan_off; then WHY="The lite route always explores."; return; fi
-		case $PHASE in
-		empty) return ;;
-		planning)
-			row_status Familiarisation; st=$ROWST
-			case $st in "Not started" | Skipped*) return ;; esac
-			WHY="Familiarisation has started." ;;
-		*) WHY="Familiarisation has started." ;;
-		esac
-		return ;;
-	scope | approach | whole-plan)
-		if plan_off; then WHY="Off with Plan (the lite route has no planning stages)."; return; fi
-		case $PHASE in
-		empty | exploring | explored) return ;;
-		planning)
-			label_of "$k"; row_status "$LABEL"; st=$ROWST
-			case $st in "Not started" | Skipped*) return ;; esac
-			WHY="This stage has started." ;;
-		*) WHY="The plan is past this stage." ;;
-		esac
-		return ;;
+	case $1 in
+	requirements | design | signoff) WHY="Always included: the breakdown depends on what this stage writes." ;;
 	esac
 }
 
 # effective <key>: sets EFF to on or off as the workflow will treat it
 effective() {
 	case $1 in
-	requirements | scope | approach | design | whole-plan | signoff | breakdown) plan_off && { EFF=off; return; } ;;
+	requirements | scope | approach | design | whole-plan | signoff) plan_off && { EFF=off; return; } ;;
 	esac
-	case $1 in build | requirements | design | signoff) EFF=on; return ;; esac
-	if [ "$1" = explore ] && plan_off; then EFF=on; return; fi
+	case $1 in requirements | design | signoff) EFF=on; return ;; esac
 	if is_off "$1"; then EFF=off; else EFF=on; fi
 }
 
@@ -276,19 +202,15 @@ check)
 			if ! valid_key "$k"; then echo "unknown stage: $k"; bad=1; continue; fi
 			case $v in on | off) ;; *) echo "$k: value must be on or off, not '$v'"; bad=1; continue ;; esac
 			case $k in
-			build | requirements | design | signoff) [ "$v" = off ] && { echo "$k cannot be left out"; bad=1; } ;;
+			requirements | design | signoff) [ "$v" = off ] && { echo "$k cannot be left out"; bad=1; } ;;
 			esac
 		done <"$profile"
-		if is_off plan && ! is_off breakdown || { ! is_off plan && is_off breakdown; }; then
-			echo "plan and breakdown must both be on or both off"; bad=1
-		fi
 	fi
 	[ $bad = 0 ] && echo "ok" || exit 1 ;;
 set)
 	k=$2; want=$3
 	valid_key "$k" || { echo "stages.sh: unknown stage: $k" >&2; exit 1; }
 	case $want in on | off) ;; *) usage; exit 2 ;; esac
-	[ "$k" = breakdown ] && k=plan
 	effective "$k"; cur=$EFF
 	if [ "$cur" = "$want" ]; then echo "$k is already $want"; exit 0; fi
 	lock_of "$k"; why=$WHY
@@ -297,10 +219,9 @@ set)
 	mkdir -p "$dir/.tt" || exit 1
 	tmp="$profile.tmp.$$"
 	{
-		[ -f "$profile" ] && awk -F'\t' -v a="$k" '{ sub(/\r$/, "") } NF && $1 != a && !($1 == "breakdown" && a == "plan") { print }' "$profile"
+		[ -f "$profile" ] && awk -F'\t' -v a="$k" '{ sub(/\r$/, "") } NF && $1 != a { print }' "$profile"
 		if [ "$want" = off ]; then
 			printf '%s\toff\n' "$k"
-			[ "$k" = plan ] && printf 'breakdown\toff\n'
 		fi
 	} >"$tmp"
 	if [ -s "$tmp" ]; then mv "$tmp" "$profile"; else rm -f "$tmp" "$profile"; fi

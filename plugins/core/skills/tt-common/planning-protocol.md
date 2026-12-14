@@ -195,7 +195,7 @@ are already agreed: use them and ask only for the base branch.
    would have filled (`## Scope / Non-Goals` and `## Constraints`;
    `## Chosen Approach` and `## Rejected Alternatives`) write the single line
    `_Left out: this stage was not selected._` Requirements, Technical Design
-   and Sign-off are always included.
+   and Sign-off are always included inside a plan.
 4. If an issue or ticket is referenced, or inferable from the branch, note its
    key for the plan's header. If intake documents (a spec, design doc, brief)
    are provided, read every one in full before the first probe.
@@ -261,7 +261,11 @@ yet begun: `stages.sh set <folder> <stage> on|off` also updates this table.
    answer.
 6. **Hand over.** Set the stage `Challenge pending` and `Next: challenge
    <stage>`. If you were run by `tt-adversarial-plan`, return to it. If you
-   were run on your own, ask (§8): **Challenge this stage now** (invoke
+   were run on your own:
+
+   **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<plan>'s folder" "<the stage skill's own name>"` (for example `tt-scope`), say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+   Ask (§8): **Challenge this stage now** (invoke
    `tt-adversarial-plan` with `resume <plan>`, which challenges the stage before
    the next one starts) · **Not now** (give `/tt-adversarial-plan resume
    <plan>` once, and stop).

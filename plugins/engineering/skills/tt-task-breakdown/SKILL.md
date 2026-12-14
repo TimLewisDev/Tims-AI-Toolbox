@@ -10,7 +10,8 @@ description: >
   the Task Status document (through tt-task-status) that tt-execute later
   works from. Never commits. Use when handed a tech plan and asked for a task
   breakdown. To continue, resume or report on an existing breakdown, use
-  tt-execute instead.
+  tt-execute instead. Also takes a Focus Log written by brief-log.sh when
+  there is no plan.
 metadata:
   version: "4.0"
 ---
@@ -21,10 +22,14 @@ metadata:
 
 ```
 /tt-task-breakdown <comprehensive tech plan>
+/tt-task-breakdown <focus log>   # no plan: break a small change down from its brief log
 ```
 
 - The argument is a Comprehensive Tech Plan: produce the Task Breakdown and
   initialise the Task Status document.
+- The argument may instead be a Focus Log (a path ending `focus-log.md`,
+  written by `brief-log.sh`): the breakdown is then made with no plan, as
+  `breakdown-mode.md` step 1 says.
 - In this skill, "the plan" and "the tech plan" always mean the **Comprehensive
   Tech Plan**. If you're handed the brief Tech Plan or the Tech Proposals
   instead, follow its header link to the comprehensive plan and use that. Never

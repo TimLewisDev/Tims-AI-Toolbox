@@ -8,6 +8,7 @@ usage() {
 	cat >&2 <<'EOF'
 usage: status-set.sh <task status.md> <ID> <Status> [--note <text>]
        status-set.sh <task status.md> --refresh
+       status-set.sh <task status.md> --reopen <unit> --revision <N>
 
 Sets the Status cell of the <ID> row in the "# Task Board" or the
 "# Work Unit Board" (and its Notes cell, with --note; --note "" clears it),
@@ -23,6 +24,10 @@ then:
     and Resume Here's "1. Read this document, then <unit>" and
     "4. Next action:" lines follow them.
 --refresh only recomputes the derived fields.
+--reopen sets a Done unit and each of its tasks that is not Dropped back to
+Todo in one write, with their Step Log "- Status:" lines. "# Work Unit
+Validation" is not touched, so the next validation is attempt n+1. It emits
+the build.unit_reopened event with qualifier <unit>-r<N>.
 
 Task statuses: Todo, In Progress, Blocked, Implemented, Done, Dropped.
 Unit statuses: Todo, In Progress, Blocked, Ready to Validate, Failed, Done.
@@ -43,10 +48,14 @@ case "${1:-}" in -h | --help) usage ;; esac
 [ -f "$doc" ] || die "no such file: $doc"
 here=$(cd "$(dirname "$0")" && pwd)
 
-id=""; new=""; note=""; hasnote=0; refresh=0
+id=""; new=""; note=""; hasnote=0; refresh=0; reopen=0; revision=""
 if [ "$1" = --refresh ]; then
 	refresh=1; shift
 	[ $# -eq 0 ] || usage
+elif [ "$1" = --reopen ]; then
+	[ $# -eq 4 ] && [ "$3" = --revision ] || usage
+	reopen=1; id=$2; new=Todo; revision=$4; shift 4
+	case $revision in '' | *[!0-9]*) die "not a revision: $revision" ;; esac
 else
 	[ $# -ge 2 ] || usage
 	id=$1; new=$2; shift 2
@@ -67,7 +76,7 @@ tr -d '\r' <"$doc" >"$t1"
 
 if [ "$refresh" = 0 ]; then
 	# Pass 1 reads the boards; pass 2 writes the file with the changes.
-	if ! awk -v REPORT="$t3" -v ID="$id" -v NEW="$new" -v NOTE="$note" -v HASNOTE="$hasnote" '
+	if ! awk -v REPORT="$t3" -v ID="$id" -v NEW="$new" -v NOTE="$note" -v HASNOTE="$hasnote" -v REOPEN="$reopen" '
 	function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 	function plain(s) { gsub(/[`*]/, "", s); return trim(s) }
 	# split a table row into cells; escaped pipes stay inside their cell
@@ -97,7 +106,12 @@ if [ "$refresh" = 0 ]; then
 	pass == 1 { next }
 	pass == 2 && FNR == 1 {
 		# Work out every change before writing anything.
-		if (ID in TSt) {
+		if (REOPEN) {
+			if (!(ID in USt)) { print "status-set.sh: --reopen needs a work unit on the Work Unit Board: " ID > "/dev/stderr"; exit 2 }
+			if (USt[ID] != "Done") { print "status-set.sh: " ID " is " USt[ID] ", not Done: only a Done unit is reopened" > "/dev/stderr"; exit 2 }
+			chg[ID] = "Todo"; target = "unit"
+			for (i = 1; i <= nt; i++) { t = T[i]; if (TU[t] == ID && TSt[t] != "Dropped") chg[t] = "Todo" }
+		} else if (ID in TSt) {
 			if (!(NEW in TS)) { print "status-set.sh: not a task status: " NEW > "/dev/stderr"; exit 2 }
 			u = TU[ID]
 			if (NEW == "Done" && u != "") { print "status-set.sh: " ID " becomes Done only with its unit; set " u " Done" > "/dev/stderr"; exit 2 }
@@ -214,6 +228,7 @@ case $dname in
 	prefix=${dname% - Task Status.md}
 	{
 		case $id in WU*) [ "$new" = Done ] && bash "$here/tt-event.sh" emit build.unit_validated --prefix "$prefix" --folder "$dir" --qualifier "$id" --skill tt-execute ;; esac
+		[ "$reopen" = 1 ] && bash "$here/tt-event.sh" emit build.unit_reopened --prefix "$prefix" --folder "$dir" --qualifier "$id-r$revision" --skill tt-execute
 		printf '%s\n' "$derived" | grep -q '^State: Complete' &&
 			bash "$here/tt-event.sh" emit build.complete --prefix "$prefix" --folder "$dir" --skill tt-execute
 	} >/dev/null 2>&1 || true ;;

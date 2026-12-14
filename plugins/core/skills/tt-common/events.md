@@ -36,7 +36,7 @@ prints the path.
 | `prefix` | The feature's name (the `<Prefix> - …` of its documents). |
 | `folder` | The feature folder, absolute, forward slashes. |
 | `project` | The git root the skills ran in (or the working folder if none). |
-| `qualifier` | Set only where an event repeats within a feature: the work unit, e.g. `WU3`. Otherwise empty. |
+| `qualifier` | Set only where an event repeats within a feature: the work unit, e.g. `WU3`; a plan revision number (`plan.revised`); or a work unit with its revision, e.g. `WU3-r2` (`build.unit_reopened`). Otherwise empty. |
 | `source` | `skill` (recorded as it happened) or `reconcile` (found later in the documents). |
 | `skill` | The skill that recorded it; empty for `reconcile`. |
 | `approx` | `true` for reconcile rows. |
@@ -54,16 +54,20 @@ prints the path.
 | `plan.design_closed` | full | Technical design stage closed | `tt-adversarial-plan` |
 | `plan.whole_closed` | full | The whole-plan challenge closed | `tt-adversarial-plan` |
 | `plan.signed_off` | full | The engineer signed off the plan | `tt-plan-signoff` |
+| `plan.revised` | full | A review session raised the Comprehensive Tech Plan's revision (`qualifier` is the new revision number) | `tt-tech-plan-review` |
+| `plan.archived` | full | A superseded plan set was moved aside so the feature can be planned again (`qualifier` is the archive's dated folder name) | `plan-archive.sh` |
 | `breakdown.written` | full | The task breakdown was written and its Task Status created | `status-init.sh` |
 | `lite.brief_written` | lite | The Lite Brief was written and checked | `tt-lite-brief` |
 | `build.unit_validated` | full, lite | A work unit was validated (`qualifier` is its ID) | `status-set.sh` |
+| `build.unit_reopened` | full, lite | A Done work unit was set back to Todo for a new plan revision (`qualifier` is `<unit>-r<revision>`, for example `WU3-r2`) | `status-set.sh` |
 | `build.complete` | full, lite | Every work unit is done | `status-set.sh` |
 | `debug.root_cause_confirmed` | debug | The engineer confirmed the root cause | `tt-debug` |
 | `debug.report_written` | debug | The Debug Report was written | `tt-debug-doc` |
 | `workflow.waiting` | full, lite | The workflow stopped at a break for the engineer to continue, skip or stop (`qualifier` is `<kind>:<step>`, see `breaks.md`); only when the break is answered outside the chat | `breaks.sh` |
 
 Not events: skipped stages, a stage reopening, individual tasks, plan
-amendments, branch reviews.
+amendments that do not raise the revision, branch reviews. A Done work unit
+set back to Todo after a plan revision is `build.unit_reopened`.
 
 ## One event per key
 

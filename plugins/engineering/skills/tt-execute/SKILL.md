@@ -6,9 +6,10 @@ description: >
   report progress, run each Agent task in its own tt-coder subagent and each
   Engineer task as a checklist, then validate the unit (the agent checks by
   script, the engineer's inline in chat). It is the only writer of the Task
-  Status while it runs, and amends the breakdown only through logged
-  amendments. Never writes production code itself and never commits. Use when
-  asked to continue, resume, execute or report progress on an existing
+  Status while it runs (the answer script and status-set.sh --reopen write it
+  only while no tt-execute session runs), and amends the breakdown only through
+  logged amendments. Never writes production code itself and never commits.
+  Use when asked to continue, resume, execute or report progress on an existing
   breakdown.
 metadata:
   version: "1.0"
@@ -19,13 +20,17 @@ metadata:
 ## Usage
 
 ```
-/tt-execute <task status doc>          # report, then work the current unit
-/tt-execute status <task status doc>   # report only (steps 1–3)
-/tt-execute <task status doc> confirmed  # as the first, but step 4 doesn't ask
+/tt-execute <task status doc> [touched <unit>,<unit>]          # report, then work the current unit
+/tt-execute status <task status doc> [touched <unit>,<unit>]   # report only (steps 1–3)
+/tt-execute <task status doc> confirmed [touched <unit>,<unit>]  # as the first, but step 4 doesn't ask
 ```
 
 `confirmed` is for a skill that has just asked the engineer to start this unit
 (`tt-task-breakdown`), so they are not asked twice.
+
+`touched` lists the Done units a plan revision may have affected; the caller
+(the companion app) works it out and passes it in. When it is absent, nothing
+below changes.
 
 If the argument is missing, or isn't a Task Status document, ask and stop. Do
 not guess from the working tree. If you're handed a Comprehensive Tech Plan,
@@ -48,7 +53,11 @@ and validation logs).
 3. Then follow the steps below. Briefs are in `<skill>/briefs/` and templates
    in `<skill>/templates/` and `<common>/templates/`.
 
-You are the orchestrator and the **only writer of the Task Status**. Keep your
+You are the orchestrator and the **only writer of the Task Status** while a
+session runs. The one exception is the answer script
+(`status-record.sh <status> answer`) and `status-set.sh --reopen`: they write
+the document only while no `tt-execute` session runs, which the companion app
+guarantees by refusing the click while a session of the section runs. Keep your
 context small: never load cards you aren't about to hand over, never implement
 a task yourself, never read whole documents when a section will do, and
 **never type into a document or a prompt what a script can write**. Every
@@ -82,6 +91,10 @@ script failed.
 bash "<scripts>/continue-preflight.sh" "<status>" "<breakdown>"
 ```
 
+When `touched` was given, add `--touched <unit>,<unit>` to the command. The
+output then may carry `plan-hold: <unit> has no answer for revision <N>` lines
+after the `plan:` line.
+
 It checks, without a model: the boards against the breakdown, the branch,
 files on disk for Implemented, Done and Todo tasks, git changes to In Progress
 tasks' files, validation evidence made stale by later commits, the header's
@@ -99,7 +112,18 @@ its two summary lines.
 - `plan: … (drift)`: only now spawn the plan-drift subagent (`model-config.sh get plan-drift`,
   `<skill>/briefs/plan-drift.md`), given the plan, the "Plan read" revision,
   the current unit and the later units' IDs. A plan change that affects a card
-  or a unit's checks goes through the amendment rules.
+  or a unit's checks goes through the amendment rules. While the "Plan read"
+  line is held, drift for cards already amended is reported again on the next
+  run; the drift brief's "already Implemented or Done?" column is how to tell
+  those cards from new ones.
+- `plan-hold: …` lines: name the units that wait for an answer, leave "Plan
+  read" where it is, and carry on with the current unit.
+- moving the line: once the engineer has approved the drift amendments and
+  each is logged with `status-record.sh <status> change …`, and the pre-flight
+  shows no `plan-hold` line, run
+  `bash "<scripts>/plan-read.sh" set "<breakdown>" <the plan revision>` (the
+  number after `->` in the `plan:` line). Never run it while a `plan-hold`
+  line is present.
 - `needs_model: no` and no rows: nothing to reconcile; say so in one line.
 
 If the script exits `2`, fall back to the reconcile subagent (`model-config.sh get status-reconcile`,
@@ -263,6 +287,8 @@ When every task in the unit is `Implemented`:
    Once it's implemented, re-run the **whole** unit's validation as a new
    attempt.
 8. Stop and report: the unit's check results, what changed, and the next unit.
+   **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-execute"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+   Report as this step says, but leave out the next-unit question; when `status-set.sh` reported `header State: Complete`, run step 9 first (the celebration and the closing lines), then record `done`.
    If there is a next unit, finish with step 4's question for it (**Start
    WU4** · **Continue in a new session** · **Not now**; the status is already
    written, so a new session is named `<Prefix> : Build` and resumes from it).

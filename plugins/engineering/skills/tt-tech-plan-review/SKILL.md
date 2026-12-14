@@ -218,6 +218,19 @@ look at), summarise:
 - the session's revision, if anything changed, and each change with its IDs;
 - proposals decided;
 - the documents that changed;
+- if this session raised the plan's `Revision` (see "Session revision" below),
+  record it once, with the new revision as the qualifier, before the review
+  folder is deleted:
+  `bash "<common>/scripts/tt-event.sh" emit plan.revised --prefix "<Prefix>" --folder "<plan folder>" --skill tt-tech-plan-review --qualifier <N>`.
+  `<Prefix>` is the plan's file-name prefix (`<Prefix> - Comprehensive Tech
+  Plan.md`), `<plan folder>` is its folder, and `<N>` is the plan's `Revision`
+  now. This is best-effort: if it prints nothing useful or fails, say nothing
+  and carry on. A session with only editorial changes or proposal confirmations
+  never bumps the revision, so it records nothing, and a repeat for the same
+  revision is not recorded twice;
+
+  **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<plan folder>" "tt-tech-plan-review"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
 - if a Task Breakdown exists with a Task Status doc, `/tt-execute` will flag
   the Change Log rows that affect the current unit. Ask what next
   (`AskUserQuestion`, `<common>/orchestration.md` §8): **Carry on with the

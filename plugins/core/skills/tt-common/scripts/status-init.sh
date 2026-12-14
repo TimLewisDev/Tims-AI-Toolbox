@@ -12,15 +12,19 @@ or tag block (a leading "# Tags" block up to its "---", or YAML front
 matter), "# Status" (derived through status-set.sh --refresh), "# Resume Here"
 pointing at the first unit, the Documents line, both boards from
 status-boards.sh with every row Todo, and the empty Work Unit Validation,
-Decisions Taken, Breakdown Changes, Step Log and Identified Improvements
-sections.
+Decisions Taken, Breakdown Changes, Plan Answers, Step Log and Identified
+Improvements sections.
 Branch, base, repo and the plan link come from the breakdown header
 ("**Repo:** `<repo>` · base `<base>` · working branch `<branch>`" and the
 "tech plan" line). Links follow the breakdown's style ([[wiki]] or Markdown).
+With no "tech plan" line, a header line "- **Source:** brief log <link>" names
+the log in the Documents line instead.
 The breakdown's line endings are kept.
 
 --label names the first document in the status ("Lite Brief" for a Lite Brief,
 which is its own plan): it replaces "Task Breakdown" and the tech plan link.
+It also records a "Brief read: revision <N>, <date>" line before "# Status",
+taking N from the brief's "Revision:" line.
 
 Refuses if <task status.md> exists: there is only ever one.
 Exit: 0 written, 1 the breakdown has no Task Map, 2 usage error or the
@@ -61,20 +65,35 @@ base=$(printf '%s' "$repoline" | sed -n 's/.*base `\([^`]*\)`.*/\1/p')
 branch=$(printf '%s' "$repoline" | sed -n 's/.*working branch[^`]*`\([^`]*\)`.*/\1/p')
 [ -n "$branch" ] || branch=$(printf '%s' "$repoline" | sed -n 's/.*working branch \([^·]*\).*/\1/p' | sed 's/[ \t]*$//')
 planline=$(printf '%s\n' "$head" | grep -m1 -i 'tech plan' || true)
+srcline=$(printf '%s\n' "$head" | grep -m1 '^- [*][*]Source:[*][*]' || true)
 style=md; printf '%s\n' "$head" | grep -q '\[\[' && style=wiki
 if [ "$style" = wiki ]; then
 	planlink=$(printf '%s' "$planline" | grep -o '\[\[[^]]*\]\]' | head -n 1)
+	srclink=$(printf '%s' "$srcline" | grep -o '\[\[[^]]*\]\]' | head -n 1)
 	bdlink="[[$(basename "$bd" .md)]]"
 else
 	planlink=$(printf '%s' "$planline" | grep -o '\[[^]]*\]([^)]*)' | head -n 1)
+	srclink=$(printf '%s' "$srcline" | grep -o '\[[^]]*\]([^)]*)' | head -n 1)
 	bdlink="[${label:-Task Breakdown}]($(basename "$bd" | sed 's/ /%20/g'))"
 fi
-if [ -n "$label" ]; then if [ "$style" = wiki ]; then docs="$label $bdlink"; else docs=$bdlink; fi; else docs="Comprehensive tech plan ${planlink:-(see the breakdown header)} · Task Breakdown $bdlink"; fi
+if [ -n "$label" ]; then
+	if [ "$style" = wiki ]; then docs="$label $bdlink"; else docs=$bdlink; fi
+elif [ -z "$planlink" ] && [ -n "$srclink" ]; then
+	docs="Brief log $srclink · Task Breakdown $bdlink"
+else
+	docs="Comprehensive tech plan ${planlink:-(see the breakdown header)} · Task Breakdown $bdlink"
+fi
 first=$(awk 'NR > 3 && /^\| WU/ { split($0, c, "|"); gsub(/ /, "", c[2]); print c[2]; exit }' "$work/boards")
 case "$branch" in *" "* | "") brline="- Branch: ${branch:-unknown} (base \`${base:-?}\`)" ;; *) brline="- Branch: \`$branch\` (base \`${base:-?}\`)" ;; esac
 
+# A Lite Brief is its own plan: keep the revision it was started from.
+rev=$(sed -n '1,40p' "$work/bd" | sed -n 's/.*Revision:\**[ \t]*\**\([0-9][0-9]*\).*/\1/p' | head -n 1)
+briefread=""
+[ -n "$label" ] && [ -n "$rev" ] && briefread="Brief read: revision $rev, $(date '+%Y-%m-%d')"
+
 {
 	if [ -s "$work/headblock" ]; then cat "$work/headblock"; echo; fi
+	if [ -n "$briefread" ]; then echo "$briefread"; echo; fi
 	cat <<EOF
 # Status
 - State: Not Started
@@ -108,6 +127,10 @@ EOF
 # Breakdown Changes
 | Date | Tasks / Units | Change | Why | Approved by |
 |---|---|---|---|---|
+
+# Plan Answers
+| Unit | Revision | Answer | Date |
+|---|---|---|---|
 
 # Step Log
 

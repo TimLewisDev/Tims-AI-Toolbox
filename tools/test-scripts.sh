@@ -140,6 +140,23 @@ expect "engineer answers check 3" 0 bash "$S/status-record.sh" "$ST" check WU2 3
 has "outcome Done" "$T/out" "outcome: Done"
 expect "no such check" 2 bash "$S/status-record.sh" "$ST" check WU2 9 passed
 
+echo "# status-set.sh --reopen"
+cp "$ST" "$T/reopen.md"
+bash "$S/md-section.sh" get "$T/reopen.md" "Work Unit Validation" >"$T/reopen-validation.before"
+expect "reopen a Done unit" 0 bash "$S/status-set.sh" "$T/reopen.md" --reopen WU1 --revision 2
+has "the unit is Todo" "$T/reopen.md" "| WU1 | Save settings | T01, T02 | Agent | Todo |"
+has "its first task is Todo" "$T/reopen.md" "| T01 | Add the settings store | Agent | WU1 | — | Todo |"
+has "its second task is Todo" "$T/reopen.md" "| T02 | Add the settings loader | Agent | WU1 | T01 | Todo |"
+has "the Step Log follows" "$T/reopen.md" "- Status: Todo"
+bash "$S/md-section.sh" get "$T/reopen.md" "Work Unit Validation" >"$T/reopen-validation.after"
+cmp -s "$T/reopen-validation.before" "$T/reopen-validation.after" && ok "the validation history is untouched" || bad "the validation history is untouched"
+expect "the reopened document is consistent" 0 bash "$S/status-counts.sh" "$T/reopen.md"
+hasnt "no report lines in the document" "$T/reopen.md" " -> "
+expect "reopen the same unit again" 2 bash "$S/status-set.sh" "$T/reopen.md" --reopen WU1 --revision 2
+expect "reopen an unknown unit" 2 bash "$S/status-set.sh" "$T/reopen.md" --reopen WU9 --revision 2
+expect "reopen with no revision" 2 bash "$S/status-set.sh" "$T/reopen.md" --reopen WU2
+expect "reopen with a bad revision" 2 bash "$S/status-set.sh" "$T/reopen.md" --reopen WU2 --revision x
+
 echo "# validation-checklist.sh"
 expect "no open engineer checks" 1 bash "$S/validation-checklist.sh" "$BD" "$ST" WU2
 cp "$F/Demo - Task Status.md" "$T/fresh.md"
@@ -159,6 +176,48 @@ has "no model needed" "$T/out" "needs_model: no"
 sed -i 's/| T04 | Check the greeting in the tool | Engineer |/| T04 | Check the greeting in the tool | Agent |/' "$ST"
 expect "preflight finds an executor mismatch" 1 bash "$S/continue-preflight.sh" "$ST" "$BD"
 has "board finding" "$T/out" "board	T04	executor Agent	executor Engineer	fact"
+
+echo "# plan-read.sh"
+mkdir -p "$T/pr"
+PRD="$T/pr/Demo - Task Breakdown.md"
+sed 's/plan read: revision 2/plan read: revision 1/' "$BD" >"$PRD"
+expect "plan-read get" 0 bash "$S/plan-read.sh" get "$PRD"
+[ "$(cat "$T/out")" = 1 ] && ok "get prints the revision alone" || bad "get prints the revision alone" "$(cat "$T/out")"
+expect "plan-read set" 0 bash "$S/plan-read.sh" set "$PRD" 2 --date 2026-12-02
+has "the header holds the new revision and date" "$PRD" "(plan read: revision 2, 2026-12-02)"
+cp "$PRD" "$T/pr/saved.md"
+expect "plan-read set to the same revision" 0 bash "$S/plan-read.sh" set "$PRD" 2 --date 2026-12-05
+cmp -s "$PRD" "$T/pr/saved.md" && ok "the same revision changes nothing, not even the date" || bad "the same revision changes nothing, not even the date"
+cp "$F/Demo - Task Status.md" "$T/pr/status.md"
+expect "plan-read on a document with no such line" 1 bash "$S/plan-read.sh" set "$T/pr/status.md" 2
+expect "plan-read set with no revision" 2 bash "$S/plan-read.sh" set "$PRD"
+expect "plan-read set with a bad revision" 2 bash "$S/plan-read.sh" set "$PRD" two
+sed 's/$/\r/' "$PRD" >"$T/pr/crlf.md"
+expect "plan-read set on a CRLF document" 0 bash "$S/plan-read.sh" set "$T/pr/crlf.md" 3 --date 2026-12-02
+[ "$(grep -c $'\r$' "$T/pr/crlf.md")" = "$(wc -l <"$T/pr/crlf.md" | tr -d ' ')" ] && ok "CRLF kept on every line" || bad "CRLF kept on every line"
+has "the CRLF header moved" "$T/pr/crlf.md" "(plan read: revision 3, 2026-12-02)"
+[ -z "$(find "$T/pr" -name '.plan-read.*')" ] && ok "no temporary file is left behind" || bad "no temporary file is left behind"
+
+echo "# continue-preflight.sh: answers and the hold"
+sed 's/plan read: revision 2/plan read: revision 1/' "$BD" >"$T/old-bd.md"
+bash "$S/status-init.sh" "$T/old-bd.md" "$T/hold.md" >/dev/null
+bash "$S/status-set.sh" "$T/hold.md" WU1 Done >/dev/null
+bash "$S/status-log.sh" "$T/hold.md" "$T/T03.md" >/dev/null
+expect "preflight: a touched unit with no answer" 1 bash "$S/continue-preflight.sh" "$T/hold.md" "$T/old-bd.md" --touched WU1
+has "hold: the drift line" "$T/out" "plan: revision 1 -> 2 (drift)"
+has "hold: the unit has no answer" "$T/out" "plan-hold: WU1 has no answer for revision 2"
+has "hold: a model is needed" "$T/out" "needs_model: yes (plan drift"
+expect "preflight: drift without --touched" 1 bash "$S/continue-preflight.sh" "$T/hold.md" "$T/old-bd.md"
+hasnt "no hold without --touched" "$T/out" "plan-hold"
+expect "answer for an earlier revision" 0 bash "$S/status-record.sh" "$T/hold.md" answer --unit WU1 --revision 1 --answer accepted
+expect "preflight: the answer is for another revision" 1 bash "$S/continue-preflight.sh" "$T/hold.md" "$T/old-bd.md" --touched WU1
+has "the hold is still printed" "$T/out" "plan-hold: WU1 has no answer for revision 2"
+expect "answer for the current revision" 0 bash "$S/status-record.sh" "$T/hold.md" answer --unit WU1 --revision 2 --answer reopened
+expect "preflight: the unit is answered" 1 bash "$S/continue-preflight.sh" "$T/hold.md" "$T/old-bd.md" --touched WU1
+hasnt "the hold is gone" "$T/out" "plan-hold"
+has "the drift line remains" "$T/out" "plan: revision 1 -> 2 (drift)"
+expect "preflight: the plan is unchanged" 0 bash "$S/continue-preflight.sh" "$T/hold.md" "$BD" --touched WU2
+hasnt "no hold when the plan is unchanged" "$T/out" "plan-hold"
 
 echo "# execute-load.sh"
 cp "$F/Demo - Task Status.md" "$T/load-status.md"
@@ -280,6 +339,27 @@ has "derived header" "$T/init.md" "- Progress: 0 of 2 units Done · 0 of 4 tasks
 has "branch from the header" "$T/init.md" "- Branch: \`feature/demo\` (base \`main\`)"
 expect "init refuses a second document" 2 bash "$S/status-init.sh" "$BD" "$T/init.md"
 expect "the new document is consistent" 0 bash "$S/status-counts.sh" "$T/init.md"
+
+echo "# status-record.sh answer"
+has "init has the Plan Answers section" "$T/init.md" "# Plan Answers"
+has "init has the answers header row" "$T/init.md" "| Unit | Revision | Answer | Date |"
+expect "status-counts accepts the new section" 0 bash "$S/status-counts.sh" "$T/init.md"
+expect "record an answer" 0 bash "$S/status-record.sh" "$T/init.md" answer --unit WU1 --revision 2 --answer accepted --date 2026-12-02
+has "the answer row" "$T/init.md" "| WU1 | 2 | accepted | 2026-12-02 |"
+expect "a later answer for the same unit" 0 bash "$S/status-record.sh" "$T/init.md" answer --unit WU1 --revision 3 --answer reopened --date 2026-12-03
+has "the second answer row" "$T/init.md" "| WU1 | 3 | reopened | 2026-12-03 |"
+[ "$(grep -cE '^\| WU1 \| [0-9]+ \| ' "$T/init.md")" = 2 ] && ok "both answers kept" || bad "both answers kept"
+cp "$T/init.md" "$T/init-reload.md"
+expect "the document reloads" 0 bash "$S/status-counts.sh" "$T/init-reload.md"
+[ "$(grep -cE '^\| WU1 \| [0-9]+ \| ' "$T/init-reload.md")" = 2 ] && ok "the reload still has both rows" || bad "the reload still has both rows"
+expect "answer for an unknown unit" 2 bash "$S/status-record.sh" "$T/init.md" answer --unit WU9 --revision 2 --answer accepted
+expect "answer that is not an answer" 2 bash "$S/status-record.sh" "$T/init.md" answer --unit WU1 --revision 2 --answer maybe
+expect "answer with a bad revision" 2 bash "$S/status-record.sh" "$T/init.md" answer --unit WU1 --revision two --answer accepted
+expect "answer with no unit" 2 bash "$S/status-record.sh" "$T/init.md" answer --revision 2 --answer accepted
+cp "$F/Demo - Task Status.md" "$T/no-answers.md"
+expect "answer with no Plan Answers section" 2 bash "$S/status-record.sh" "$T/no-answers.md" answer --unit WU1 --revision 2 --answer accepted
+has "names the missing section" "$T/out" 'no "# Plan Answers" table or section to add to'
+cmp -s "$F/Demo - Task Status.md" "$T/no-answers.md" && ok "the document is unchanged" || bad "the document is unchanged"
 
 echo "# status-boards.sh"
 awk '{ print } /^\| WU1 \| Save settings/ { print "| **Second batch** | | | | |" }' "$BD" >"$T/divider.md"
@@ -730,8 +810,27 @@ expect "the status is consistent" 0 bash "$S/status-counts.sh" "$LS"
 expect "execute-load reads the brief" 0 bash "$S/execute-load.sh" "$LS" "$LB"
 has "load: the unit" "$T/out" "==== unit: WU1"
 has "load: the checks block" "$T/out" "2 | nonempty | bash src/farewell.sh"
-expect "preflight: the brief is its own plan" 0 bash "$S/continue-preflight.sh" "$LS" "$LB" --plan "$LB"
-has "preflight says so" "$T/out" "plan: not checked (the document is its own plan)"
+expect "preflight: a brief read at its own revision" 0 bash "$S/continue-preflight.sh" "$LS" "$LB" --plan "$LB"
+has "preflight: the brief is unchanged" "$T/out" "plan: brief revision 1 (unchanged)"
+has "the new status records Brief read" "$LS" "Brief read: revision 1, "
+expect "plan-read get on a lite status" 0 bash "$S/plan-read.sh" get "$LS"
+sed '/^Brief read:/d' "$LS" >"$T/lite/older-status.md"
+expect "preflight: an older lite status" 0 bash "$S/continue-preflight.sh" "$T/lite/older-status.md" "$LB" --plan "$LB"
+has "an older status is not checked" "$T/out" "plan: not checked (the document is its own plan)"
+cp "$LS" "$T/lite/rev-status.md"
+sed 's/\*\*Revision:\*\* 1/**Revision:** 2/' "$LB" >"$T/lite/rev-brief.md"
+expect "preflight: a revised brief" 1 bash "$S/continue-preflight.sh" "$T/lite/rev-status.md" "$T/lite/rev-brief.md" --plan "$T/lite/rev-brief.md" --touched WU1
+has "drift against Brief read" "$T/out" "plan: brief revision 1 -> 2 (drift)"
+has "a hold for the unanswered unit" "$T/out" "plan-hold: WU1 has no answer for revision 2"
+hasnt "no drift brief for a lite brief" "$T/out" "run the plan-drift brief"
+expect "answer for a lite unit" 0 bash "$S/status-record.sh" "$T/lite/rev-status.md" answer --unit WU1 --revision 2 --answer accepted
+expect "preflight: the lite unit is answered" 1 bash "$S/continue-preflight.sh" "$T/lite/rev-status.md" "$T/lite/rev-brief.md" --plan "$T/lite/rev-brief.md" --touched WU1
+hasnt "no hold once answered" "$T/out" "plan-hold"
+has "drift is still reported" "$T/out" "plan: brief revision 1 -> 2 (drift)"
+expect "plan-read set on a lite status" 0 bash "$S/plan-read.sh" set "$T/lite/rev-status.md" 2
+has "Brief read moved" "$T/lite/rev-status.md" "Brief read: revision 2, "
+expect "preflight: the moved baseline" 0 bash "$S/continue-preflight.sh" "$T/lite/rev-status.md" "$T/lite/rev-brief.md" --plan "$T/lite/rev-brief.md"
+has "the revised brief is now unchanged" "$T/out" "plan: brief revision 2 (unchanged)"
 expect "handoff for T01" 0 bash "$S/handoff.sh" "$LB" "$LS" T01 --run "$LR" --plan "$LB" --base-sha abc1234
 has "handoff names the task" "$T/out" "Implement exactly one task: T01 — Add the farewell."
 has "handoff names the unit" "$T/out" "work unit WU1 — Say goodbye"
@@ -906,8 +1005,12 @@ show_rows() { bash "$STG" show --tsv "$1" >"$T/rows"; }
 show_rows "$SF"
 row_is explore on on "a new folder includes every stage"
 row_is explore locked 0 "explore can change in a new folder"
+row_is debug on on "a new folder includes debug"
+row_is debug locked 0 "debug can change in a new folder"
+row_is merge on on "a new folder includes merge"
+row_is merge locked 0 "merge can change in a new folder"
 row_is requirements locked 1 "requirements cannot be left out"
-row_is build locked 1 "build cannot be left out"
+row_is build locked 0 "build can be left out"
 expect "leave out scope" 0 bash "$STG" set "$SF" scope off
 has "profile written" "$SF/.tt/workflow-stages.tsv" "scope	off"
 show_rows "$SF"; row_is scope on off "scope shows as off"
@@ -920,28 +1023,32 @@ expect "scope back in" 0 bash "$STG" set "$SF" scope on
 [ ! -e "$SF/.tt/workflow-stages.tsv" ] && ok "an all-on profile is no file" || bad "an all-on profile is no file"
 expect "plan off is the lite route" 0 bash "$STG" set "$SF" plan off
 show_rows "$SF"
-row_is breakdown on off "breakdown follows plan"
+row_is breakdown on on "breakdown is separate from plan"
 row_is approach on off "planning stages are off with plan"
-row_is approach locked 1 "and cannot be changed alone"
-row_is explore on on "the lite route still explores"
+row_is approach locked 0 "and is not locked"
+row_is explore on on "explore does not depend on plan"
 expect "check of a good profile" 0 bash "$STG" check "$SF"
 expect "plan back on" 0 bash "$STG" set "$SF" plan on
-show_rows "$SF"; row_is breakdown on on "breakdown follows plan back on"
+show_rows "$SF"; row_is breakdown on on "breakdown is still on"
 printf 'plan\toff\n' >"$SF/.tt/workflow-stages.tsv"
-expect "check: plan without breakdown" 1 bash "$STG" check "$SF"
+expect "check: plan off with breakdown on" 0 bash "$STG" check "$SF"
 printf 'build\toff\n' >"$SF/.tt/workflow-stages.tsv"
-expect "check: build left out" 1 bash "$STG" check "$SF"
+expect "check: build can be left out" 0 bash "$STG" check "$SF"
+printf 'design\toff\n' >"$SF/.tt/workflow-stages.tsv"
+expect "check: design left out" 1 bash "$STG" check "$SF"
 rm -f "$SF/.tt/workflow-stages.tsv"
-# a folder that has started cannot change route
+# a folder that has started can change route
 mkdir -p "$T/stg-lite"; cp "$LF/Farewell - Lite Brief.md" "$T/stg-lite/"
-expect "plan is locked once work has started" 1 bash "$STG" set "$T/stg-lite" plan off
+expect "plan can change once work has started" 0 bash "$STG" set "$T/stg-lite" plan off
 # a draft plan: the Stages table follows the profile and keeps its CRLFs
 mkdir -p "$T/stg-draft"; DP="$T/stg-draft/Dr - Comprehensive Tech Plan.md"
 printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Familiarisation | Skipped | n/a | |\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | In progress | S | |\r\n| Approach | Not started | A | |\r\n| Whole plan | Not started | w | |\r\n' >"$DP"
 expect "leave out approach in a draft" 0 bash "$STG" set "$T/stg-draft" approach off
 has "the row is skipped" "$DP" "| Approach | Skipped: not selected | A | |"
 [ "$(tr -cd '\r' <"$DP" | wc -c | tr -d ' ')" = "$(wc -l <"$DP" | tr -d ' ')" ] && ok "CRLFs kept" || bad "CRLFs kept"
-expect "scope has started" 1 bash "$STG" set "$T/stg-draft" scope off
+expect "scope can be left out once it has started" 0 bash "$STG" set "$T/stg-draft" scope off
+has "its started row is not rewritten" "$DP" "| Scope & Constraints | In progress | S | |"
+expect "scope back in" 0 bash "$STG" set "$T/stg-draft" scope on
 expect "approach back in" 0 bash "$STG" set "$T/stg-draft" approach on
 has "the row is back" "$DP" "| Approach | Not started | A | |"
 expect "leave out the whole-plan challenge" 0 bash "$STG" set "$T/stg-draft" whole-plan off
@@ -956,6 +1063,26 @@ bash "$WS" --tsv "$T/stg-fin" >"$T/rows"; grep -q "tt-branch-review" "$T/rows" &
 mkdir -p "$T/stg-new"; bash "$STG" set "$T/stg-new" plan off >/dev/null
 TT_WORKFLOW_HOME="$T/wfhome-stg" expect "state of a lite-profile folder" 0 bash "$WF" state "$T/stg-new"
 has "points at the lite route" "$T/out" "/tt-workflow-lite"
+# every stage that can change does, at every phase of a feature's life
+PH="$T/stg-phases"
+mkdir -p "$PH/empty" "$PH/planning" "$PH/signed-off" "$PH/building" "$PH/complete"
+printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | In progress | S | |\r\n' >"$PH/planning/Ph - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$PH/signed-off/Ph - Comprehensive Tech Plan.md"
+cp "$G/Demo - Task Status.md" "$PH/building/"
+sed 's/^- State: .*/- State: Complete/' "$G/Demo - Task Status.md" >"$PH/complete/Demo - Task Status.md"
+for ph in planning signed-off building complete; do
+	bash "$WS" --tsv "$PH/$ph" >"$T/rows"
+	awk -F'\t' -v p="$ph" '$2 == "primary" && $3 == p { f = 1 } END { exit !f }' "$T/rows" && ok "phase fixture: $ph" || bad "phase fixture: $ph" "$(cat "$T/rows")"
+done
+for ph in empty planning signed-off building complete; do
+	for k in explore debug plan breakdown build review merge scope approach whole-plan; do
+		expect "$ph: $k off" 0 bash "$STG" set "$PH/$ph" "$k" off
+		expect "$ph: $k back on" 0 bash "$STG" set "$PH/$ph" "$k" on
+	done
+	for k in requirements design signoff; do
+		expect "$ph: $k cannot be left out inside a plan" 1 bash "$STG" set "$PH/$ph" "$k" off
+	done
+done
 
 echo "# stages.sh skip-challenge"
 mkdir -p "$T/stg-skip"; SP="$T/stg-skip/Sk - Comprehensive Tech Plan.md"
@@ -1017,6 +1144,19 @@ expect "answer: skip the stage" 0 bash "$BRK" answer "$BF" skip
 has "it is left out of the profile" "$BF/.tt/workflow-stages.tsv" "scope	off"
 has "and its row in the plan" "$SP" "| Scope & Constraints | Skipped: not selected | S | |"
 bash "$BRK" take "$BF" >/dev/null
+# merge and debug can be skipped from a break; only the profile changes
+folder_sums() { find "$BF" -path "$BF/.tt" -prune -o -type f -exec cksum {} + | sort; }
+before=$(folder_sums)
+for k in merge debug; do
+	expect "wait before $k" 0 bash "$BRK" wait "$BF" --kind stage --step "$k" --label "$k"
+	bash "$BRK" show --tsv "$BF" >"$T/o2"; has "$k can be skipped" "$T/o2" "waiting	stage	$k	$k	1"
+	expect "answer: skip $k" 0 bash "$BRK" answer "$BF" skip
+	has "$k is left out of the profile" "$BF/.tt/workflow-stages.tsv" "$k	off"
+	bash "$BRK" take "$BF" >/dev/null
+done
+[ "$(folder_sums)" = "$before" ] && ok "skipping them touches no other record" || bad "skipping them touches no other record"
+expect "merge back in" 0 bash "$STG" set "$BF" merge on
+expect "debug back in" 0 bash "$STG" set "$BF" debug on
 expect "wait before requirements again" 0 bash "$BRK" wait "$BF" --kind stage --step design --label "Technical Design"
 bash "$BRK" show --tsv "$BF" >"$T/o2"; has "technical design can't be skipped" "$T/o2" "waiting	stage	design	Technical Design	0	Always included"
 expect "so a skip is refused" 1 bash "$BRK" answer "$BF" skip
@@ -1028,7 +1168,7 @@ expect "stop" 0 bash "$BRK" answer "$BF" stop
 bash "$BRK" take "$BF" >"$T/o2"; has "stopped" "$T/o2" "stop"
 # a skill about to run
 expect "wait before a skill" 0 bash "$BRK" wait "$BF" --kind skill --step tt-task-breakdown --label "the task breakdown"
-bash "$BRK" show --tsv "$BF" >"$T/o2"; has "the breakdown can't be skipped once planning has begun" "$T/o2" "tt-task-breakdown	the task breakdown	0"
+bash "$BRK" show --tsv "$BF" >"$T/o2"; has "the breakdown can be skipped now that it is not locked" "$T/o2" "tt-task-breakdown	the task breakdown	1"
 expect "an unknown skill can't be skipped" 0 bash "$BRK" wait "$BF" --kind skill --step tt-nothing --label "something"
 bash "$BRK" show --tsv "$BF" >"$T/o2"; has "no way to skip it" "$T/o2" "tt-nothing	something	0	This step can't be skipped."
 expect "show, for a person" 0 bash "$BRK" show "$BF"
@@ -1040,6 +1180,45 @@ expect "wait before a challenge not pending" 0 bash "$BRK" wait "$BF" --kind cha
 bash "$BRK" show --tsv "$BF" >"$T/o2"; has "not skippable, with the reason" "$T/o2" "not pending"
 bash "$BRK" clear "$BF" >/dev/null
 unset TT_EVENTS_HOME; export TT_EVENTS_HOME="$T/events"
+
+echo "# section.sh"
+SEC="$S/section.sh"
+SECA="$T/sec-a"; SECB="$T/sec-b"; SECC="$T/sec-c"
+mkdir -p "$SECA" "$SECB" "$SECC"
+expect "stops: not set" 1 env -u TT_SECTION bash "$SEC" stops
+expect "stops: empty" 1 env TT_SECTION= bash "$SEC" stops
+expect "stops: a section" 0 env TT_SECTION=build bash "$SEC" stops
+expect "stops: quick is not a stop" 1 env TT_SECTION=quick bash "$SEC" stops
+env TT_SECTION=explore bash "$SEC" mode >"$T/o"; has "mode prints the section" "$T/o" "explore"
+[ -z "$(env -u TT_SECTION bash "$SEC" mode)" ] && ok "mode prints nothing when unset" || bad "mode prints nothing when unset"
+expect "done records a finished skill" 0 env TT_SECTION=explore TT_SECTION_RUN=run1 bash "$SEC" done "$SECA" tt-familiarise
+awk -F'\t' 'END { exit !(NR == 1 && NF == 4 && $1 ~ /^[0-9]+$/ && $2 == "explore" && $3 == "run1" && $4 == "tt-familiarise") }' "$SECA/.tt/section-finished.tsv" && ok "done line has the time, section, run and skill" || bad "done line has the time, section, run and skill"
+expect "done without a run id" 0 env -u TT_SECTION_RUN TT_SECTION=debug bash "$SEC" done "$SECA" tt-debug
+awk -F'\t' 'END { exit !(NR == 2 && NF == 4 && $2 == "debug" && $3 == "" && $4 == "tt-debug") }' "$SECA/.tt/section-finished.tsv" && ok "done without a run id leaves the third column empty" || bad "done without a run id leaves the third column empty"
+expect "done for quick writes nothing and exits 0" 0 env TT_SECTION=quick bash "$SEC" done "$SECB" tt-familiarise
+expect "done with no section writes nothing and exits 0" 0 env -u TT_SECTION bash "$SEC" done "$SECB" tt-familiarise
+[ ! -e "$SECB/.tt" ] && ok "a folder that was not started for a section gets no .tt folder" || bad "a folder that was not started for a section gets no .tt folder"
+(
+	TT_SECTION=build TT_SECTION_RUN=runA bash "$SEC" done "$SECC" tt-execute &
+	TT_SECTION=build TT_SECTION_RUN=runB bash "$SEC" done "$SECC" tt-coder &
+	wait
+) >/dev/null 2>&1
+awk -F'\t' '{ if (NF != 4) badline = 1 } END { exit !(NR == 2 && !badline) }' "$SECC/.tt/section-finished.tsv" && ok "two parallel done calls leave two whole lines" || bad "two parallel done calls leave two whole lines"
+bash "$SEC" finished "$SECA" >"$T/o"; has "finished prints the records" "$T/o" "tt-familiarise"
+[ -z "$(bash "$SEC" finished "$SECB")" ] && ok "finished prints nothing for an untouched folder" || bad "finished prints nothing for an untouched folder"
+expect "no command is a usage error" 2 bash "$SEC"
+expect "an unknown command is a usage error" 2 bash "$SEC" nonsense
+expect "done without a skill is a usage error" 2 env TT_SECTION=build bash "$SEC" done "$SECA"
+expect "done on a missing folder is an error" 2 env TT_SECTION=build bash "$SEC" done "$T/no-such-folder" tt-execute
+# A skill that loses its stop guard fails here.
+for f in plugins/engineering/skills/tt-familiarise/SKILL.md plugins/engineering/skills/tt-familiarisation-doc/SKILL.md \
+	plugins/engineering/skills/tt-debug/SKILL.md plugins/engineering/skills/tt-debug-doc/SKILL.md \
+	plugins/engineering/skills/tt-lite-brief/SKILL.md plugins/engineering/skills/tt-plan-signoff/handoff.md \
+	plugins/engineering/skills/tt-task-breakdown/breakdown-mode.md plugins/engineering/skills/tt-execute/SKILL.md \
+	plugins/engineering/skills/tt-execute-lite/SKILL.md plugins/engineering/skills/tt-tech-plan-review/SKILL.md \
+	plugins/engineering/skills/tt-coder/standalone.md plugins/core/skills/tt-common/planning-protocol.md; do
+	has "guard in $f" "$root/$f" 'section.sh" stops'
+done
 
 echo "# workflow.sh linked, session-handoff.sh"
 SHF="$S/session-handoff.sh"
@@ -1164,6 +1343,175 @@ rm -rf "$T/wf proj/Quick A" "$QH"
 lw unlink >/dev/null; qw unlink >/dev/null
 
 unset TT_WORKFLOW_HOME
+
+echo "# brief-log.sh and the no-plan breakdown"
+BLD="$T/bl"; mkdir -p "$BLD/repo" "$BLD/plan" "$BLD/draft" "$BLD/crlf" "$BLD/tk" "$BLD/tk2" "$BLD/mp"
+bl() { (cd "$BLD/repo" && bash "$S/brief-log.sh" "$@"); }
+(cd "$BLD/repo" && git init -q -b main && git config user.email t@t && git config user.name t \
+	&& printf 'Build with `bash build.sh` before you push.\n' >AGENTS.md && git add AGENTS.md && git commit -q -m one)
+cat >"$BLD/plan/Pl - Comprehensive Tech Plan.md" <<'EOF'
+# Pl: Comprehensive Tech Plan
+
+- **Status:** Signed off 2026-12-01 · **Revision:** 1
+
+**Context.** Add a farewell line to the tool.
+It prints once, at exit.
+
+A second paragraph that is not part of the wanted change.
+
+## Implementation Plan
+
+### §1. Farewell
+**Files:**
+- new `src/farewell.sh`: prints the line
+- change `src/greet.sh`: calls it
+
+**Done when:**
+- The farewell is printed at exit. (R1, A2)
+- After a restart:
+  - nothing is printed twice. (see the notes)
+EOF
+printf -- '- **Status:** Draft · **Stage:** Scope\n' >"$BLD/draft/Dr - Comprehensive Tech Plan.md"
+sed 's/$/\r/' "$BLD/plan/Pl - Comprehensive Tech Plan.md" >"$BLD/crlf/Pl - Comprehensive Tech Plan.md"
+cat >"$BLD/tk/Tk - Ticket.md" <<'EOF'
+# Tk: Ticket
+
+Show a hello banner when the tool starts.
+
+## Acceptance criteria
+- The banner shows once.
+- It shows nothing with --quiet.
+
+## Notes
+- not acceptance
+EOF
+printf '# Tk2: Ticket\n\nShow a banner.\n\nA second paragraph.\n' >"$BLD/tk2/Tk2 - Ticket.md"
+printf 'Say hi.\n' >"$BLD/txt.txt"
+
+expect "brief-log: from a plan" 0 bl "$BLD/plan" Pl --from plan
+PLOG="$BLD/plan/.tt/Pl - Familiarisation/focus-log.md"
+has "brief-log: the log's path is printed" "$T/out" "focus-log.md"
+has "brief-log: the wanted change is the first paragraph" "$PLOG" '**Wanted change:** "Add a farewell line to the tool. It prints once, at exit."'
+hasnt "brief-log: not the second paragraph" "$PLOG" "A second paragraph"
+has "brief-log: acceptance without its references" "$PLOG" '"The farewell is printed at exit."'
+hasnt "brief-log: no reference left in the acceptance" "$PLOG" "(R1"
+has "brief-log: other parentheses are kept" "$PLOG" "After a restart: nothing is printed twice. (see the notes)"
+has "brief-log: seams from the step's files" "$PLOG" 'Farewell: `src/farewell.sh` (new): prints the line'
+has "brief-log: lite mode" "$PLOG" "- **Mode:** lite"
+has "brief-log: quick pace" "$PLOG" "- **Pace:** quick"
+has "brief-log: focus confirmed" "$PLOG" "- **Status:** Focus confirmed "
+has "brief-log: the working tree is the base" "$PLOG" "- **Base:** working tree"
+has "brief-log: the build check comes from AGENTS.md" "$PLOG" '- **Build / check:** (proposed) `bash build.sh` (from AGENTS.md)'
+expect "brief-log: a draft plan" 1 bl "$BLD/draft" Dr --from plan
+has "brief-log: says the plan is not signed off" "$T/out" "not signed off"
+[ ! -e "$BLD/draft/.tt" ] && ok "brief-log: a draft plan writes no log" || bad "brief-log: a draft plan writes no log"
+expect "brief-log: no source" 1 bl "$BLD/draft" Nope --from plan
+expect "brief-log: no --from" 2 bl "$BLD/plan" Pl
+expect "brief-log: an unknown --from" 2 bl "$BLD/plan" Pl --from nonsense
+expect "brief-log: --text with a plan" 2 bl "$BLD/plan" Pl --from plan --text "$BLD/txt.txt"
+expect "brief-log: a CRLF plan" 0 bl "$BLD/crlf" Pl --from plan
+[ "$(tr -cd '\r' <"$BLD/crlf/.tt/Pl - Familiarisation/focus-log.md" | wc -c | tr -d ' ')" = 0 ] && ok "brief-log: the log has no CR" || bad "brief-log: the log has no CR"
+
+expect "brief-log: from a ticket" 0 bl "$BLD/tk" Tk --from ticket
+TLOG="$BLD/tk/.tt/Tk - Familiarisation/focus-log.md"
+has "brief-log: first acceptance bullet" "$TLOG" '"The banner shows once."'
+has "brief-log: second acceptance bullet" "$TLOG" '"It shows nothing with --quiet."'
+hasnt "brief-log: acceptance is not proposed" "$TLOG" '(proposed) "'
+hasnt "brief-log: other sections are not acceptance" "$TLOG" '- "not acceptance"'
+has "brief-log: a ticket has no known seams" "$TLOG" "- **Seams:** unknown"
+has "brief-log: a ticket's proposed build check" "$TLOG" '- **Build / check:** (proposed) `bash build.sh` (from AGENTS.md)'
+hasnt "brief-log: no background without a familiarisation" "$TLOG" "- **Background:**"
+expect "brief-log: a ticket with no acceptance heading" 0 bl "$BLD/tk2" Tk2 --from ticket
+T2LOG="$BLD/tk2/.tt/Tk2 - Familiarisation/focus-log.md"
+has "brief-log: the first paragraph is proposed" "$T2LOG" '(proposed) "Show a banner."'
+has "brief-log: seams unknown there too" "$T2LOG" "- **Seams:** unknown"
+mkdir -p "$BLD/txtonly"
+expect "brief-log: --text with no ticket" 0 bl "$BLD/txtonly" Tx --from ticket --text "$BLD/txt.txt"
+has "brief-log: the text is the wanted change" "$BLD/txtonly/.tt/Tx - Familiarisation/focus-log.md" '**Wanted change:** "Say hi."'
+: >"$BLD/tk2/Tk2 - Familiarisation.md"
+expect "brief-log: run again with a familiarisation" 0 bl "$BLD/tk2" Tk2 --from ticket
+has "brief-log: the background is named" "$T2LOG" "- **Background:** Tk2 - Familiarisation.md"
+[ "$(find "$BLD/tk2/.tt/Tk2 - Earlier versions" -type f 2>/dev/null | wc -l | tr -d ' ')" = 1 ] && ok "brief-log: the earlier log is kept" || bad "brief-log: the earlier log is kept"
+
+bash "$WS" --tsv "$BLD/tk" >"$T/rows"
+has "workflow-state: a quick brief log names the quick route" "$T/rows" "Tk	primary	lite-focus	tt-workflow-quick"
+hasnt "workflow-state: not the interactive brief" "$T/rows" "Tk	primary	lite-focus	tt-lite-brief"
+bash "$WS" --tsv "$BLD/plan" >"$T/rows"
+has "workflow-state: the plan is signed off" "$T/rows" "Pl	primary	signed-off	tt-task-breakdown"
+
+MP="$BLD/mp/mini-plan.md"
+expect "mini-plan: from the plan's log" 0 bl mini-plan "$PLOG" "$MP"
+has "mini-plan: one step for the title" "$MP" "### §1. Pl"
+has "mini-plan: the acceptance as Done when" "$MP" "- The farewell is printed at exit."
+has "mini-plan: the files table" "$MP" '| `src/farewell.sh` | new | Pl |'
+expect "mini-plan: donewhen reads it" 0 bash "$S/donewhen.sh" "$MP"
+[ "$(wc -l <"$T/out" | tr -d ' ')" = 2 ] && ok "mini-plan: two Done-when items" || bad "mini-plan: two Done-when items"
+has "mini-plan: the sub-bullet is joined" "$T/out" "§1	2	After a restart: nothing is printed twice. (see the notes)"
+expect "mini-plan: the step is defined" 0 bash "$S/ids.sh" defined "$MP"
+has "mini-plan: and listed" "$T/out" "§1"
+mkdir -p "$BLD/mp/draft"
+cat >"$BLD/mp/draft/skeleton.md" <<EOF
+# Skeleton: Pl
+
+- Plan: $MP · revision 1 · BASE_SHA abc1234
+- Approved: 2026-12-01
+
+## Tasks
+
+### From §1. Pl (plan lines 8–12)
+| Task | Title | Executor | Files | Depends on | Traces to | Confirm | Why split this way |
+|---|---|---|---|---|---|---|---|
+| T01 | Add the farewell | Agent | new \`src/farewell.sh\`; change \`src/greet.sh\` | — | §1 | — | one change |
+
+## Units
+| Unit | After this unit you can… | Tasks | Validated by | Depends on | May run in parallel |
+|---|---|---|---|---|---|
+| WU1 | See the farewell | T01 | Agent | — | — |
+
+## Done-when map
+| Item | First words | Unit | Checked by | Why here (if not the step's own unit) |
+|---|---|---|---|---|
+| §1 #1 | The farewell is printed at exit. | WU1 | Agent | |
+| §1 #2 | After a restart: nothing is printed twice. | WU1 | Agent | |
+
+## Unit checks
+- WU1: No debug prints remain (Agent)
+EOF
+expect "mini-plan: a skeleton checks against it" 0 bash "$S/skeleton-check.sh" "$BLD/mp/draft"
+expect "mini-plan: a log with unknown seams" 0 bl mini-plan "$TLOG" "$BLD/mp/tk-mini.md"
+has "mini-plan: says no files are known" "$T/out" "no files known"
+sed '/^- \*\*Acceptance:\*\*/,/^- \*\*Seams:\*\*/{/^- \*\*Seams:\*\*/!d}' "$TLOG" >"$BLD/noacc-log.md"
+expect "mini-plan: a log with no acceptance" 1 bl mini-plan "$BLD/noacc-log.md" "$BLD/mp/none.md"
+expect "mini-plan: no arguments" 2 bl mini-plan
+expect "mini-plan: a missing log" 2 bl mini-plan "$BLD/nope.md" "$BLD/mp/x.md"
+
+# A breakdown made from a brief log has a Source line and no plan line.
+mkdir -p "$BLD/np" "$BLD/repo2"
+(cd "$BLD/repo2" && git init -q -b feature/demo && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m one)
+NB="$BLD/np/Demo - Task Breakdown.md"
+r2=$(cd "$BLD/repo2" && { pwd -W 2>/dev/null || pwd; })
+sed "s#REPO#$r2#g; s#^- \*\*Comprehensive tech plan:\*\*.*#- **Source:** brief log [[Demo - focus-log]]#" "$F/Demo - Task Breakdown.md" >"$NB"
+NS="$BLD/np/Demo - Task Status.md"
+expect "no plan: status-init" 0 bash "$S/status-init.sh" "$NB" "$NS"
+NS="$BLD/np/Demo - Task Status.md"
+has "no plan: the documents line names the brief log" "$NS" "**Documents:** Brief log [[Demo - focus-log]] · Task Breakdown [[Demo - Task Breakdown]]"
+hasnt "no plan: no pointer to the header" "$NS" "see the breakdown header"
+expect "no plan: status-counts" 0 bash "$S/status-counts.sh" "$NS"
+expect "no plan: continue-preflight" 0 bash "$S/continue-preflight.sh" "$NS" "$NB"
+has "no plan: the plan is not checked" "$T/out" "plan: not checked (no plan found)"
+hasnt "no plan: no plan hold" "$T/out" "plan-hold"
+hasnt "no plan: no drift" "$T/out" "(drift)"
+expect "no plan: handoff uses the Source link" 0 bash "$S/handoff.sh" "$NB" "$NS" T01 --run "$BLD/run" --base-sha abc1234
+hasnt "no plan: handoff does not stop for a plan link" "$T/out" "no plan link"
+has "no plan: handoff names the log" "$T/out" "Demo - focus-log.md"
+
+has "lite brief runs brief-log.sh" "$eng/tt-lite-brief/SKILL.md" "brief-log.sh"
+has "execute-lite runs brief-log.sh" "$eng/tt-execute-lite/SKILL.md" "brief-log.sh"
+has "task breakdown still takes a plan" "$eng/tt-task-breakdown/SKILL.md" "/tt-task-breakdown <comprehensive tech plan>"
+has "task breakdown names the focus log" "$eng/tt-task-breakdown/SKILL.md" "focus-log.md"
+has "breakdown mode starts from a focus log" "$eng/tt-task-breakdown/breakdown-mode.md" "From a Focus Log"
+has "breakdown mode makes the stand-in plan" "$eng/tt-task-breakdown/breakdown-mode.md" 'brief-log.sh" mini-plan'
+has "breakdown mode still stops on a draft" "$eng/tt-task-breakdown/breakdown-mode.md" "Draft"
 
 echo "# knowledge.sh and project-context.sh"
 KN="$T/knowledge-repo"; mkdir -p "$KN/docs"
@@ -1543,6 +1891,23 @@ expect "events lists the names" 0 bash "$EV" events
 has "events has build.complete" "$T/out" "build.complete"
 expect "where" 0 bash "$EV" where
 has "where prints the ledger" "$T/out" "events.jsonl"
+n=$(wc -l <"$LG" | tr -d ' ')
+expect "emit a plan revision" 0 bash "$EV" emit plan.revised --prefix Demo --folder "$T/evdir" --skill tt-tech-plan-review --qualifier 2
+has "revision event in the ledger" "$LG" '"event":"plan.revised"'
+has "revision qualifier" "$LG" '"qualifier":"2"'
+grep -F '"event":"plan.revised"' "$LG" | grep -qF '"route":"full"' && ok "a plan revision is on the full route" || bad "a plan revision is on the full route"
+[ "$(wc -l <"$LG" | tr -d ' ')" = $((n + 1)) ] && ok "one line added" || bad "one line added"
+expect "the same revision again" 0 bash "$EV" emit plan.revised --prefix Demo --folder "$T/evdir" --skill tt-tech-plan-review --qualifier 2
+has "revision already recorded" "$T/out" "already recorded"
+[ "$(wc -l <"$LG" | tr -d ' ')" = $((n + 1)) ] && ok "a repeat adds no line" || bad "a repeat adds no line"
+expect "a later revision is a new key" 0 bash "$EV" emit plan.revised --prefix Demo --folder "$T/evdir" --skill tt-tech-plan-review --qualifier 3
+[ "$(wc -l <"$LG" | tr -d ' ')" = $((n + 2)) ] && ok "a later revision adds a line" || bad "a later revision adds a line"
+expect "emit a unit reopened" 0 bash "$EV" emit build.unit_reopened --prefix Demo --folder "$T/evdir" --skill tt-execute --qualifier WU1-r2
+has "reopen event in the ledger" "$LG" '"event":"build.unit_reopened"'
+has "reopen qualifier" "$LG" '"qualifier":"WU1-r2"'
+expect "events lists the new names" 0 bash "$EV" events
+has "events has plan.revised" "$T/out" "plan.revised"
+has "events has build.unit_reopened" "$T/out" "build.unit_reopened"
 
 echo "# tt-event.sh from status-set.sh"
 export TT_EVENTS_HOME="$T/ev-set"; LG="$TT_EVENTS_HOME/events.jsonl"
@@ -1562,6 +1927,18 @@ expect "last unit Done" 0 bash "$S/status-set.sh" "$EST" WU2 Done
 has "header State Complete reported" "$T/out" "header State: Complete"
 has "complete event" "$LG" '"event":"build.complete"'
 has "route full" "$LG" '"route":"full"'
+nc=$(grep -c 'build.complete' "$LG")
+expect "reopen a unit" 0 bash "$S/status-set.sh" "$EST" --reopen WU1 --revision 2
+has "reopen event" "$LG" '"event":"build.unit_reopened"'
+grep -F '"event":"build.unit_reopened"' "$LG" | grep -qF '"qualifier":"WU1-r2"' && ok "reopen qualifier" || bad "reopen qualifier"
+bash "$S/status-set.sh" "$EST" WU1 Done >/dev/null
+expect "reopen at the same revision again" 0 bash "$S/status-set.sh" "$EST" --reopen WU1 --revision 2
+[ "$(grep -c '"event":"build.unit_reopened"' "$LG")" = 1 ] && ok "the same reopen adds nothing" || bad "the same reopen adds nothing"
+bash "$S/status-set.sh" "$EST" WU1 Done >/dev/null
+expect "reopen at a later revision" 0 bash "$S/status-set.sh" "$EST" --reopen WU1 --revision 3
+[ "$(grep -c '"event":"build.unit_reopened"' "$LG")" = 2 ] && ok "a later revision adds a line" || bad "a later revision adds a line"
+[ "$(grep -c 'build.complete' "$LG")" = "$nc" ] && ok "a reopen adds no complete event" || bad "a reopen adds no complete event"
+bash "$S/status-set.sh" "$EST" WU1 Done >/dev/null
 
 echo "# tt-event.sh from status-init.sh"
 export TT_EVENTS_HOME="$T/ev-init"; LG="$TT_EVENTS_HOME/events.jsonl"
@@ -1631,6 +2008,142 @@ TT_WORKFLOW_HOME="$T/wfhome" expect "workflow.sh state" 0 bash "$WF" state "$T/e
 has "state still prints" "$T/out" "built and validated"
 has "state reconciled the ledger" "$LG" '"event":"build.complete"'
 unset TT_EVENTS_HOME
+
+echo "# plan-archive.sh"
+PA="$S/plan-archive.sh"; KE="$S/keep-earlier.sh"
+export TT_EVENTS_HOME="$T/ev-arch"; LG="$TT_EVENTS_HOME/events.jsonl"
+# mkset <folder>: a feature folder with a plan set, its working folders and a profile
+mkset() {
+	rm -rf "$1"; mkdir -p "$1/.tt/Demo - Familiarisation" "$1/.tt/Demo - Plan" "$1/.tt/Demo - Task Breakdown" "$1/.tt/Demo - Questions" "$1/.tt/Demo - Task Status" "$1/.tt/Demo - Review"
+	for n in "Comprehensive Tech Plan" "Tech Proposals" "Challenges" "Tech Plan" "Future Iterations" "Task Breakdown" "Task Status" "Familiarisation" "Ticket"; do echo "$n" >"$1/Demo - $n.md"; done
+	echo log >"$1/.tt/Demo - Familiarisation/focus-log.md"; echo draft >"$1/.tt/Demo - Plan/draft.md"; echo wait >"$1/.tt/break"
+	printf 'plan\toff\nbreakdown\toff\nscope\toff\nexplore\toff\n' >"$1/.tt/workflow-stages.tsv"
+}
+mkset "$T/arch"
+expect "plan-archive: dry run" 0 bash "$PA" "$T/arch" Demo --dry-run
+has "plan-archive: dry run lists a document" "$T/out" $'Demo - Comprehensive Tech Plan.md\tfile'
+has "plan-archive: dry run lists the plan folder" "$T/out" $'Demo - Plan\tfolder'
+has "plan-archive: dry run lists the status folder" "$T/out" $'Demo - Task Status\tfolder'
+has "plan-archive: dry run lists the review folder" "$T/out" $'Demo - Review\tfolder'
+has "plan-archive: dry run lists the break file" "$T/out" $'break\tfile'
+hasnt "plan-archive: dry run leaves the write-up" "$T/out" "Familiarisation"
+hasnt "plan-archive: dry run leaves the ticket" "$T/out" "Ticket"
+[ -f "$T/arch/Demo - Comprehensive Tech Plan.md" ] && ok "plan-archive: dry run keeps the plan" || bad "plan-archive: dry run keeps the plan"
+[ ! -e "$T/arch/.tt/Demo - Earlier versions" ] && ok "plan-archive: dry run makes no archive" || bad "plan-archive: dry run makes no archive"
+has "plan-archive: dry run keeps the profile" "$T/arch/.tt/workflow-stages.tsv" $'plan\toff'
+[ ! -f "$LG" ] && ok "plan-archive: dry run records no event" || bad "plan-archive: dry run records no event"
+
+expect "plan-archive: moves the set" 0 bash "$PA" "$T/arch" Demo
+[ "$(wc -l <"$T/out" | tr -d ' ')" = 1 ] && ok "plan-archive: prints only the path" || bad "plan-archive: prints only the path"
+AR=$(tail -n 1 "$T/out")
+case "$AR" in "$T/arch/.tt/Demo - Earlier versions/"*) ok "plan-archive: archive folder location" ;; *) bad "plan-archive: archive folder location" "$AR" ;; esac
+case "${AR##*/}" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]) ok "plan-archive: archive folder is a stamp" ;; *) bad "plan-archive: archive folder is a stamp" "${AR##*/}" ;; esac
+miss=""
+for n in "Comprehensive Tech Plan.md" "Tech Proposals.md" "Challenges.md" "Tech Plan.md" "Future Iterations.md" "Task Breakdown.md" "Task Status.md" "Plan" "Task Breakdown" "Questions" "Task Status" "Review"; do
+	[ -e "$AR/Demo - $n" ] || miss="$miss $n"
+done
+[ -e "$AR/break" ] || miss="$miss break"
+[ -f "$AR/Demo - Plan/draft.md" ] || miss="$miss draft.md"
+[ -z "$miss" ] && ok "plan-archive: everything is in the archive" || bad "plan-archive: everything is in the archive" "missing:$miss"
+[ "$(ls -A "$T/arch" | LC_ALL=C sort | tr '\n' ',')" = ".tt,Demo - Familiarisation.md,Demo - Ticket.md," ] && ok "plan-archive: what is left in the folder" || bad "plan-archive: what is left in the folder" "$(ls -A "$T/arch" | tr '\n' ',')"
+[ "$(ls -A "$T/arch/.tt" | LC_ALL=C sort | tr '\n' ',')" = "Demo - Earlier versions,Demo - Familiarisation,workflow-stages.tsv," ] && ok "plan-archive: what is left in .tt" || bad "plan-archive: what is left in .tt" "$(ls -A "$T/arch/.tt" | tr '\n' ',')"
+[ -f "$T/arch/.tt/Demo - Familiarisation/focus-log.md" ] && ok "plan-archive: the focus log stays" || bad "plan-archive: the focus log stays"
+[ "$(wc -l <"$AR/MANIFEST.tsv" | tr -d ' ')" = 13 ] && ok "plan-archive: manifest has 13 lines" || bad "plan-archive: manifest has 13 lines" "$(wc -l <"$AR/MANIFEST.tsv")"
+has "plan-archive: manifest lists the break file" "$AR/MANIFEST.tsv" $'break\tfile'
+has "plan-archive: copy holds plan" "$AR/workflow-stages.tsv" $'plan\toff'
+has "plan-archive: copy holds breakdown" "$AR/workflow-stages.tsv" $'breakdown\toff'
+has "plan-archive: copy holds scope" "$AR/workflow-stages.tsv" $'scope\toff'
+hasnt "plan-archive: copy leaves explore out" "$AR/workflow-stages.tsv" "explore"
+hasnt "plan-archive: live profile loses plan" "$T/arch/.tt/workflow-stages.tsv" $'plan\toff'
+hasnt "plan-archive: live profile loses breakdown" "$T/arch/.tt/workflow-stages.tsv" $'breakdown\toff'
+hasnt "plan-archive: live profile loses scope" "$T/arch/.tt/workflow-stages.tsv" $'scope\toff'
+has "plan-archive: live profile keeps explore" "$T/arch/.tt/workflow-stages.tsv" $'explore\toff'
+has "plan-archive: event recorded" "$LG" '"event":"plan.archived"'
+has "plan-archive: event qualifier is the stamp" "$LG" "\"qualifier\":\"${AR##*/}\""
+[ "$(grep -c '"event":"plan.archived"' "$LG")" = 1 ] && ok "plan-archive: one event" || bad "plan-archive: one event"
+bash "$WS" --tsv "$T/arch" >"$T/rows"
+awk -F'\t' '$1=="Demo" && $2=="primary" && $3=="explored" {f=1} END {exit !f}' "$T/rows" && ok "plan-archive: the feature is explored again" || bad "plan-archive: the feature is explored again" "$(cut -f1-3 "$T/rows" | head -n 5)"
+
+mkdir -p "$T/archnone"; echo x >"$T/archnone/Demo - Familiarisation.md"
+expect "plan-archive: no plan is refused" 1 bash "$PA" "$T/archnone" Demo
+[ ! -e "$T/archnone/.tt" ] && ok "plan-archive: a refusal creates nothing" || bad "plan-archive: a refusal creates nothing"
+expect "plan-archive: no arguments" 2 bash "$PA"
+expect "plan-archive: missing folder" 2 bash "$PA" "$T/archmissing" Demo
+expect "plan-archive: unknown option" 2 bash "$PA" "$T/arch" Demo --bogus
+mkdir -p "$T/archlite"; echo x >"$T/archlite/Demo - Lite Brief.md"; echo y >"$T/archlite/Demo - Task Status.md"
+expect "plan-archive: a lite brief alone" 0 bash "$PA" "$T/archlite" Demo
+AL=$(tail -n 1 "$T/out")
+[ -f "$AL/Demo - Lite Brief.md" ] && [ -f "$AL/Demo - Task Status.md" ] && ok "plan-archive: lite documents archived" || bad "plan-archive: lite documents archived"
+
+# two runs in one second: a date stand-in that answers the stamp format with a fixed value
+mkdir -p "$T/dateshim"; real_date=$(command -v date)
+cat >"$T/dateshim/date" <<EOF
+#!/usr/bin/env bash
+case "\$*" in "+%Y-%m-%d-%H%M%S") echo 2030-01-02-030405 ;; *) exec "$real_date" "\$@" ;; esac
+EOF
+chmod +x "$T/dateshim/date"
+mkset "$T/arch2"
+before=$(grep -c '"event":"plan.archived"' "$LG")
+PATH="$T/dateshim:$PATH" expect "plan-archive: first of two in one second" 0 bash "$PA" "$T/arch2" Demo
+echo x >"$T/arch2/Demo - Comprehensive Tech Plan.md"
+PATH="$T/dateshim:$PATH" expect "plan-archive: second of two in one second" 0 bash "$PA" "$T/arch2" Demo
+ARD="$T/arch2/.tt/Demo - Earlier versions"
+[ -d "$ARD/2030-01-02-030405" ] && [ -d "$ARD/2030-01-02-030405-2" ] && ok "plan-archive: two folders in one second" || bad "plan-archive: two folders in one second" "$(ls "$ARD")"
+[ -f "$ARD/2030-01-02-030405/MANIFEST.tsv" ] && [ "$(cat "$ARD/2030-01-02-030405/Demo - Comprehensive Tech Plan.md")" = "Comprehensive Tech Plan" ] && ok "plan-archive: the first archive is not overwritten" || bad "plan-archive: the first archive is not overwritten"
+[ "$(grep -c '"event":"plan.archived"' "$LG")" = $((before + 2)) ] && ok "plan-archive: two more events" || bad "plan-archive: two more events"
+has "plan-archive: first qualifier" "$LG" '"qualifier":"2030-01-02-030405"'
+has "plan-archive: second qualifier" "$LG" '"qualifier":"2030-01-02-030405-2"'
+unset TT_EVENTS_HOME
+
+echo "# keep-earlier.sh"
+mkdir -p "$T/keep/.tt/Demo - Familiarisation" "$T/keep/.tt/Demo - Debug"
+echo "focus text" >"$T/keep/.tt/Demo - Familiarisation/focus-log.md"; echo "write-up text" >"$T/keep/Demo - Familiarisation.md"
+echo "debug text" >"$T/keep/.tt/Demo - Debug/debug-log.md"; echo "report text" >"$T/keep/Demo - Debug Report.md"
+KP=(".tt/Demo - Familiarisation/focus-log.md" "Demo - Familiarisation.md" ".tt/Demo - Debug/debug-log.md" "Demo - Debug Report.md")
+EVD="$T/keep/.tt/Demo - Earlier versions"
+expect "keep-earlier: copies four" 0 bash "$KE" "$T/keep" "${KP[@]}"
+[ "$(wc -l <"$T/out" | tr -d ' ')" = 4 ] && ok "keep-earlier: four lines" || bad "keep-earlier: four lines" "$(cat "$T/out")"
+under=1
+while IFS= read -r l; do
+	case "$l" in "$EVD"/*/*) [ -f "$l" ] || under=0 ;; *) under=0 ;; esac
+done <"$T/out"
+[ "$under" = 1 ] && ok "keep-earlier: each copy is under the stamp folder" || bad "keep-earlier: each copy is under the stamp folder"
+[ "$(sed 's#.*/##' "$T/out" | sort -u | wc -l | tr -d ' ')" = 4 ] && ok "keep-earlier: four distinct names" || bad "keep-earlier: four distinct names"
+has "keep-earlier: focus log name" "$T/out" "/.tt__Demo - Familiarisation__focus-log.md"
+has "keep-earlier: write-up name" "$T/out" "/Demo - Familiarisation.md"
+has "keep-earlier: debug log name" "$T/out" "/.tt__Demo - Debug__debug-log.md"
+has "keep-earlier: report name" "$T/out" "/Demo - Debug Report.md"
+KD=$(head -n 1 "$T/out"); KD=${KD%/*}
+same=1
+for r in "${KP[@]}"; do
+	c=${r//\//__}
+	cmp -s "$T/keep/$r" "$KD/$c" || same=0
+done
+[ "$same" = 1 ] && ok "keep-earlier: each copy matches its original" || bad "keep-earlier: each copy matches its original"
+ls "$T/keep/.tt/Demo - Familiarisation/focus-log.md" "$T/keep/Demo - Familiarisation.md" "$T/keep/.tt/Demo - Debug/debug-log.md" "$T/keep/Demo - Debug Report.md" >/dev/null 2>&1 && ok "keep-earlier: originals stay" || bad "keep-earlier: originals stay"
+
+expect "keep-earlier: a missing file" 0 bash "$KE" "$T/keep" "Demo - Nothing.md"
+[ ! -s "$T/out" ] && ok "keep-earlier: a missing file prints nothing" || bad "keep-earlier: a missing file prints nothing" "$(cat "$T/out")"
+expect "keep-earlier: path with the folder in front" 0 bash "$KE" "$T/keep" "$T/keep/Demo - Familiarisation.md"
+KF=$(tail -n 1 "$T/out")
+cmp -s "$KF" "$T/keep/Demo - Familiarisation.md" && ok "keep-earlier: the folder-prefixed path copies the file" || bad "keep-earlier: the folder-prefixed path copies the file" "$KF"
+nbefore=$(ls "$EVD" | wc -l | tr -d ' ')
+expect "keep-earlier: a path outside the folder" 2 bash "$KE" "$T/keep" "$T/other.md"
+expect "keep-earlier: a parent path" 2 bash "$KE" "$T/keep" "../x.md"
+[ "$(ls "$EVD" | wc -l | tr -d ' ')" = "$nbefore" ] && ok "keep-earlier: refusals copy nothing" || bad "keep-earlier: refusals copy nothing"
+expect "keep-earlier: missing folder" 2 bash "$KE" "$T/keepmissing" "Demo - Familiarisation.md"
+expect "keep-earlier: no path" 2 bash "$KE" "$T/keep"
+echo plain >"$T/keep/plain.md"
+expect "keep-earlier: a name without a prefix" 0 bash "$KE" "$T/keep" "plain.md"
+has "keep-earlier: skipped with a line" "$T/out" "no prefix in plain.md"
+
+mkdir -p "$T/keep2"; echo one >"$T/keep2/Demo - Familiarisation.md"
+PATH="$T/dateshim:$PATH" expect "keep-earlier: first call in one second" 0 bash "$KE" "$T/keep2" "Demo - Familiarisation.md"
+echo two >"$T/keep2/Demo - Familiarisation.md"
+PATH="$T/dateshim:$PATH" expect "keep-earlier: second call in one second" 0 bash "$KE" "$T/keep2" "Demo - Familiarisation.md"
+K2="$T/keep2/.tt/Demo - Earlier versions"
+[ "$(cat "$K2/2030-01-02-030405/Demo - Familiarisation.md" 2>/dev/null)" = one ] && ok "keep-earlier: the first copy is not overwritten" || bad "keep-earlier: the first copy is not overwritten"
+[ "$(cat "$K2/2030-01-02-030405-2/Demo - Familiarisation.md" 2>/dev/null)" = two ] && ok "keep-earlier: the second call gets its own folder" || bad "keep-earlier: the second call gets its own folder"
 
 echo "# ids.sh gloss, anchor, linkify"
 ID="$root/tools/fixtures/ids"; IDS="$S/ids.sh"

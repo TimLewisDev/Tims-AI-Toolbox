@@ -59,10 +59,15 @@ Support files for the `tt-*` skills. Nothing here runs on its own.
 | `ids.sh` | List the IDs a plan defines or a doc cites; cross-check one against another; say in words what an ID means (`gloss`), link cites to what they name (`linkify`), keep block ids on plan bullets (`anchor`, `style`), list every ID a feature folder defines with its owning document and line (`index`) |
 | `status-boards.sh` | Build a new Task Status's boards from a Task Breakdown's tables |
 | `status-counts.sh` | Recompute a Task Status's derived header fields from its boards; flag inconsistencies |
-| `status-set.sh` | Set a task's or unit's status; the unit, tasks, Step Log, header and Resume Here follow |
+| `status-set.sh` | Set a task's or unit's status; the unit, tasks, Step Log, header and Resume Here follow; `--reopen` sets a Done unit and its tasks back to Todo in one write |
 | `status-log.sh` | Apply a coder subagent's result file: Step Log entry, risks, improvements, then the status |
-| `status-record.sh` | Record a decision, breakdown change, risk, improvement, validation attempt or one check's result |
-| `continue-preflight.sh` | Reconcile a Task Status with its breakdown, plan and repo without a model; flag plan drift |
+| `status-record.sh` | Record a decision, breakdown change, risk, improvement, validation attempt or one check's result; a per-unit answer to a plan revision (`answer`) |
+| `continue-preflight.sh` | Reconcile a Task Status with its breakdown, plan and repo without a model; flag plan drift; which Done units still wait for an answer (`--touched`) |
+| `plan-read.sh` | Read or move the plan revision a breakdown's `plan read:` line, or a lite Task Status's `Brief read:` line, holds |
+| `plan-archive.sh` | Move a superseded plan set (plan, proposals, challenges, breakdown, Task Status and their `.tt` working folders) into `.tt/<prefix> - Earlier versions/<stamp>/` with a manifest, and restore the profile's plan rows |
+| `keep-earlier.sh` | Copy a file aside into `.tt/<prefix> - Earlier versions/<stamp>/` before a skill writes over it |
+| `brief-log.sh` | Write a minimal Focus Log from a signed-off plan or a ticket, so `tt-lite-brief` and `tt-task-breakdown` can start with no Familiarisation; `mini-plan` turns a log into the stand-in plan the breakdown scripts read |
+| `section.sh` | Say whether a skill was started for one section (`TT_SECTION`) and so stops at its own end; record that it finished in `.tt/section-finished.tsv` |
 | `run-checks.sh` | Run a work unit's `checks` block; save logs and write the validation attempt |
 | `validation-checklist.sh` | Draft a unit's engineer checklist from its block, its latest attempt and its tasks' To validate notes |
 | `execute-load.sh` | Print what `tt-execute` reads to start: the status header, Resume Here and boards, the breakdown header and Work Units, the current unit's block |

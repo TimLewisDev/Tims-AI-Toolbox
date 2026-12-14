@@ -4,14 +4,16 @@ description: >
   Build a small change from a Lite Brief (from tt-lite-brief): create or resume
   its Task Status, run each Agent task in its own tt-coder subagent and each
   Engineer task as a checklist, then validate the work unit (the agent checks
-  by script, the engineer's inline in chat). The Lite Brief is the only plan, so
-  there is no plan to drift from and no breakdown to amend; a change to the
-  goal, the acceptance or a decision goes back to tt-lite-brief. It is the only
-  writer of the Task Status while it runs. Never writes production code itself
-  and never commits. Use when asked to build, continue, resume or report on a
-  Lite Brief. For a Task Breakdown or Task Status from the full pipeline, use
-  tt-execute.
-argument-hint: "[status] <lite brief>"
+  by script, the engineer's inline in chat). The Lite Brief is its own plan and
+  there is no breakdown to amend; a later revision of the brief is noticed
+  through the status's Brief read line, and a change to the goal, the
+  acceptance or a decision goes back to tt-lite-brief. It is the only writer of
+  the Task Status while it runs (the answer script and status-set.sh --reopen
+  write it only while no tt-execute-lite session runs). Never writes
+  production code itself and never commits. Use when asked to build, continue,
+  resume or report on a Lite Brief. For a Task Breakdown or Task Status from
+  the full pipeline, use tt-execute.
+argument-hint: "[status] <lite brief> [touched <unit>,<unit>]"
 metadata:
   version: "1.0"
 ---
@@ -21,13 +23,17 @@ metadata:
 ## Usage
 
 ```
-/tt-execute-lite <lite brief>          # report, then work the unit
-/tt-execute-lite status <lite brief>   # report only (steps 1–3)
-/tt-execute-lite <lite brief> confirmed  # as the first, but step 3 doesn't ask
+/tt-execute-lite <lite brief> [touched <unit>,<unit>]          # report, then work the unit
+/tt-execute-lite status <lite brief> [touched <unit>,<unit>]   # report only (steps 1–3)
+/tt-execute-lite <lite brief> confirmed [touched <unit>,<unit>]  # as the first, but step 3 doesn't ask
 ```
 
 `confirmed` is for a skill that has just asked the engineer to start the build
-(`tt-lite-brief`), so they are not asked twice.
+(`tt-lite-brief`), so they are not asked twice. It is also started with the brief and `confirmed` by a caller that has just written the brief from a `brief-log.sh` log (`brief-log.sh`, then `tt-lite-brief`, then this skill); nothing else in its flow changes.
+
+`touched` lists the Done units a brief revision may have affected; the caller
+(the companion app) works it out and passes it in. When it is absent, nothing
+below changes.
 
 If the argument is missing, or isn't a Lite Brief (its title doesn't end
 "Lite Brief", or `lite-check.sh` can't read it), ask and stop. A Comprehensive
@@ -52,8 +58,12 @@ validation logs).
 3. Then follow the steps below. The handoff template is
    `<skill>/../tt-execute/templates/handoff.md` (`handoff.sh` fills it).
 
-You are the orchestrator and the **only writer of the Task Status**. Keep your
-context small: never load cards you aren't about to hand over, never implement
+You are the orchestrator and the **only writer of the Task Status** while a
+session runs. The one exception is the answer script
+(`status-record.sh <status> answer`) and `status-set.sh --reopen`: they write
+the document only while no `tt-execute-lite` session runs, which the companion
+app guarantees by refusing the click while a session of the section runs. Keep
+your context small: never load cards you aren't about to hand over, never implement
 a task yourself, never read whole documents when a section will do, and
 **never type into a document or a prompt what a script can write**. In every
 script call below the Lite Brief is the `<brief>`; it plays the breakdown and
@@ -87,10 +97,20 @@ exits `2` (it can't parse the document), make that update by hand under
 bash "<scripts>/continue-preflight.sh" "<status>" "<brief>" --plan "<brief>"
 ```
 
+When `touched` was given, add `--touched <unit>,<unit>` to the command. The
+output then may carry `plan-hold: <unit> has no answer for revision <N>` lines
+after the `plan:` line.
+
 It checks, without a model: the boards against the brief, the branch, files on
 disk for Implemented, Done and Todo tasks, git changes to In Progress tasks'
-files, validation evidence made stale by later commits, and the header's derived
-fields. The plan line will say the document is its own plan; ignore it.
+files, validation evidence made stale by later commits, the header's derived
+fields, and the brief's revision against `Brief read:`. Its `plan:` line says:
+
+- `plan: brief revision A -> B (drift)`: the brief was revised after the status
+  last read it (`Brief read:` is A, the brief's `Revision:` is B);
+- `plan: brief revision A (unchanged)`: nothing to do;
+- `plan: not checked (the document is its own plan)`: an older status with no
+  `Brief read:` line, so there is nothing to compare.
 
 - `derived` rows: fix with `status-set.sh <status> --refresh`, no confirmation.
 - `fact` rows: present each with its proposed correction and ask
@@ -99,6 +119,18 @@ fields. The plan line will say the document is its own plan; ignore it.
   `status-record.sh <status> change …`.
 - `judge` rows (an In Progress task): read `git diff` on that task's card files
   against its Steps and say how far it got.
+- `plan: … (drift)`: tell the engineer the brief changed from revision A to B.
+  There is no plan-drift subagent and no breakdown to amend (the brief holds
+  the cards, and `execute-load.sh` reads them from it), so a card or board row
+  that no longer agrees with the brief already shows as a `fact` row above:
+  settle those first.
+- `plan-hold: …` lines (only when `touched` was given): name the units that
+  wait for an answer, leave `Brief read:` where it is and carry on with the
+  current unit.
+- moving the line: once the `fact` rows are settled and no `plan-hold` line is
+  shown, run `bash "<scripts>/plan-read.sh" set "<status>" <B>` (the number
+  after `->` in the `plan:` line). It moves `Brief read:` in the Task Status,
+  not in the brief. Never run it while a `plan-hold` line is present.
 - `needs_model: no` and no rows: say so in one line.
 
 If the script exits `2`, reconcile by hand with `tt-task-status` and tell the
@@ -215,6 +247,10 @@ current unit. When every task in it is `Implemented`:
    unit's validation as a new attempt.
 
 ## 6. Done
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-execute-lite"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+Report as this step says, but leave out step 3's question for a later unit; when `status-set.sh` reported `header State: Complete`, run the celebration and the closing lines of this step first, then record `done`.
 
 If the brief has a later unit whose dependencies are now `Done`, report it as the
 next one and finish with step 3's question for it (**Start <WU>** · **Continue

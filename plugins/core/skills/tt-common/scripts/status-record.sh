@@ -8,6 +8,7 @@ usage() {
 	cat >&2 <<'EOF'
 usage: status-record.sh <status.md> decision --decision <text> --resolution <text> --affects <text> [--date <d>]
        status-record.sh <status.md> change --affects <text> --change <text> --why <text> --approved-by <text> [--date <d>]
+       status-record.sh <status.md> answer --unit <ID> --revision <N> --answer reopened|accepted [--date <d>]
        status-record.sh <status.md> risk --add <text> [--by <ID>]
        status-record.sh <status.md> risk --close <text> --how <text>
        status-record.sh <status.md> improvement --description <t> --benefits <t> --risks <t> --why <t>
@@ -16,6 +17,8 @@ usage: status-record.sh <status.md> decision --decision <text> --resolution <tex
 
 decision     A row in "# Decisions Taken", numbered D<n> after the highest one.
 change       A row in "# Breakdown Changes".
+answer       A row in "# Plan Answers" (Unit, Revision, Answer, Date): a Done
+             unit's answer to plan revision <N>.
 risk --add   A bullet under the header's "- Outstanding Risks:".
 risk --close Marks the first risk bullet containing <text> closed, with how.
 improvement  "## Improvement <n>" under "# Identified Improvements".
@@ -52,21 +55,25 @@ case "$kind" in
 	check) [ $# -ge 3 ] || usage; wu=$1; n=$2; result=$3; shift 3
 		case "$result" in passed | failed | pending | waived | blocked) ;; *) die "not a check result: $result" ;; esac
 		case "$n" in '' | *[!0-9]*) die "not a check number: $n" ;; esac ;;
-	decision | change | risk | improvement) ;;
+	decision | change | answer | risk | improvement) ;;
 	*) usage ;;
 esac
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--decision | --resolution | --affects | --date | --change | --why | --approved-by | --add | --by | --close | --how | --description | --benefits | --risks | --file | --evidence)
+		--decision | --resolution | --affects | --date | --change | --why | --approved-by | --add | --by | --close | --how | --description | --benefits | --risks | --file | --evidence | --unit | --revision | --answer)
 			[ $# -ge 2 ] || usage; A[${1#--}]=$2; shift 2 ;;
 		*) usage ;;
 	esac
 done
+[ "$kind" = answer ] && wu=${A[unit]:-}
 need() { for k in "$@"; do [ -n "${A[$k]:-}" ] || die "$kind needs --$k"; done; }
 case "$kind" in
 	decision) need decision resolution affects ;;
 	change) need affects change why approved-by ;;
 	risk) if [ -n "${A[add]:-}" ]; then :; elif [ -n "${A[close]:-}" ]; then need how; else die "risk needs --add or --close"; fi ;;
+	answer) need unit revision answer
+		case "${A[answer]}" in reopened | accepted) ;; *) die "not an answer: ${A[answer]} (reopened or accepted)" ;; esac
+		case "${A[revision]}" in '' | *[!0-9]*) die "not a revision: ${A[revision]}" ;; esac ;;
 	improvement) need description benefits risks why ;;
 	validation) need file; [ -f "${A[file]}" ] || die "no such attempt file: ${A[file]}" ;;
 esac
@@ -82,7 +89,7 @@ attempt=/dev/null
 
 # Values go through the environment so backslashes and quotes survive.
 export SR_KIND=$kind SR_WU=$wu SR_N=$n SR_RESULT=$result SR_TODAY=$today
-for k in decision resolution affects date change why approved-by add by close how description benefits risks evidence; do
+for k in decision resolution affects date change why approved-by add by close how description benefits risks evidence unit revision answer; do
 	v=${A[$k]:-}; export "SR_$(printf '%s' "$k" | tr 'a-z-' 'A-Z_')=$v"
 done
 
@@ -103,6 +110,11 @@ function build(   d) {
 	date = (E("DATE") != "" ? E("DATE") : E("TODAY"))
 	if (KIND == "decision") { did = "D" (maxd + 1); ROW = "| " did " | " cell(E("DECISION")) " | " cell(E("RESOLUTION")) " | " cell(E("AFFECTS")) " | " date " |"; TARGET = "Decisions Taken"; MSG = "decision " did " recorded" }
 	if (KIND == "change") { ROW = "| " date " | " cell(E("AFFECTS")) " | " cell(E("CHANGE")) " | " cell(E("WHY")) " | " cell(E("APPROVED_BY")) " |"; TARGET = "Breakdown Changes"; MSG = "breakdown change recorded" }
+	if (KIND == "answer") {
+		if (!(WU in UNAME)) fail(WU " is not on the Work Unit Board")
+		ROW = "| " WU " | " E("REVISION") " | " E("ANSWER") " | " date " |"
+		TARGET = "Plan Answers"; MSG = "answer recorded: " WU " revision " E("REVISION") " " E("ANSWER")
+	}
 	if (KIND == "improvement") { BLOCK = "## Improvement " (maxi + 1) "\n- Description: " E("DESCRIPTION") "\n- Benefits: " E("BENEFITS") "\n- Risks/Tradeoffs: " E("RISKS") "\n- Why High Impact: " E("WHY"); TARGET = "Identified Improvements"; MSG = "improvement " (maxi + 1) " recorded" }
 	if (KIND == "validation") {
 		if (!(WU in UNAME)) fail(WU " is not on the Work Unit Board")
@@ -163,8 +175,8 @@ KIND == "check" && pass == 2 && inatt && cur == WU && /^- Outcome:/ {
 	$0 = "- Outcome: " (nfail ? "Failed" : pend != "" ? "Pending (checks " pend ")" : "Done"); outc = substr($0, 12)
 }
 # Tables and blocks: append at the end of the target section.
-pass == 2 && (KIND == "decision" || KIND == "change") && sec == TARGET && /^[ \t]*\|/ { print; lastrow = 1; next }
-pass == 2 && (KIND == "decision" || KIND == "change") && lastrow && !done { print ROW; done = 1; lastrow = 0 }
+pass == 2 && (KIND == "decision" || KIND == "change" || KIND == "answer") && sec == TARGET && /^[ \t]*\|/ { print; lastrow = 1; next }
+pass == 2 && (KIND == "decision" || KIND == "change" || KIND == "answer") && lastrow && !done { print ROW; done = 1; lastrow = 0 }
 pass == 2 && (KIND == "improvement" || KIND == "validation") && $0 == "" { bl++; next }
 pass == 2 && (KIND == "improvement" || KIND == "validation") && /^# / {
 	if (prevsec == TARGET && !done) { print ""; print BLOCK; print ""; done = 1; bl = 0 }
@@ -174,7 +186,7 @@ pass == 2 && (KIND == "improvement" || KIND == "validation") { blanks(); print; 
 pass == 2 { print }
 END {
 	if (failed) exit 2
-	if ((KIND == "decision" || KIND == "change") && lastrow && !done) { print ROW; done = 1 }
+	if ((KIND == "decision" || KIND == "change" || KIND == "answer") && lastrow && !done) { print ROW; done = 1 }
 	if ((KIND == "improvement" || KIND == "validation") && sec == TARGET && !done) { print ""; print BLOCK; done = 1 }
 	if (KIND == "risk" && inrisks && E("ADD") != "") { print "  - " E("ADD") (E("BY") != "" ? " (" E("BY") ", " E("TODAY") ")" : " (" E("TODAY") ")"); added = 1 }
 	if (KIND == "risk") { if (E("ADD") != "" && added) MSG = "risk added"; else if (closed) MSG = "risk closed"; else { print "status-record.sh: " (E("ADD") != "" ? "no \"- Outstanding Risks:\" line" : "no risk bullet contains: " E("CLOSE")) > "/dev/stderr"; exit 2 } }

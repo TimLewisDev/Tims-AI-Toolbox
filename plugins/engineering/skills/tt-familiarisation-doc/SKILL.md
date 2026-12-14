@@ -89,6 +89,8 @@ from memory.
 
 ### 4. Write (one part per response)
 
+If `<doc>` already exists, keep the earlier one first: run `bash "<common>/scripts/keep-earlier.sh" "<doc folder>" "<Prefix> - Familiarisation.md"` and say in one line where the copy went. Because `assemble.sh build` refuses an existing output without `--force`, build the new document with `--force` in that case.
+
 Write each template section as a part file in `<fam>/parts/`
 (`01-header.md`, `02-question.md`, …), each ending with `<!-- tt:end -->`,
 list them in `<fam>/manifest.txt`, then
@@ -120,6 +122,8 @@ engineer can delete it whenever they like (say so).
 
 Record that the doc is written (silent, best-effort; `<common>/events.md`):
 `bash "<common>/scripts/tt-event.sh" emit explore.documented --prefix "<Prefix>" --folder "<feature folder>" --skill tt-familiarisation-doc`.
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-familiarisation-doc"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
 
 Ask what next (`AskUserQuestion`, §8): **Plan from this now** (invoke
 `tt-adversarial-plan` with the familiarisation doc: it first has an adversary

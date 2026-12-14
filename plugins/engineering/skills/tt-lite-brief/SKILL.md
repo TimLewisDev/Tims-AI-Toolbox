@@ -15,7 +15,7 @@ description: >
   design choices and recorded; a Critical Decision is still put to the engineer.
   Use when a small feature or a bug fix needs a plan before it is built, and a
   full tt-adversarial-plan would be too heavy.
-argument-hint: "<focus log | debug log> [quick] | revise <lite brief>"
+argument-hint: "<focus log | brief log | debug log> [quick] | revise <lite brief>"
 metadata:
   version: "1.0"
 ---
@@ -35,6 +35,8 @@ lite) exploration is fine too, but then ask the engineer for the wanted change
 and acceptance in step 1. A change that needs more than about six tasks is not
 lite: say so and suggest `/tt-workflow`.
 
+The log may also have been written by `brief-log.sh` from a plan or a ticket (its header says `Pace: quick` and `Focus confirmed`, and its Base is `working tree`): it is read as in Quick mode below. A `Background:` line in its header names a document to read first, as background only; it is not the source of the change.
+
 ## How to run this skill
 
 `<skill>` is this skill's folder (`${CLAUDE_SKILL_DIR}`), `<common>` is
@@ -43,7 +45,8 @@ lite: say so and suggest `/tt-workflow`.
 `<doc folder>/.tt/<Prefix> - Lite Brief/` (`parts/`, `manifest.txt`, `verify/`).
 The doc folder and prefix come from the log's header. `BASE_SHA` is the full sha
 in a Focus Log's **Base** line, or "working tree" when the log says so; a Debug
-Log always reads the working tree (its **Repo** line is the repo).
+Log always reads the working tree (its **Repo** line is the repo), as does a
+log written by `brief-log.sh`.
 
 - Read `<common>/orchestration.md` first: output budget, drafts on disk, stall
   recovery, subagents.
@@ -76,10 +79,16 @@ what the exploration found, so nobody is asked about the brief's shape. The
 template, the checks and every rule above stand, **including the Critical
 Decision rule**: it cannot be waived by being quick. The differences from Flow:
 
-- **Step 1.** The log is confirmed by that go-ahead: don't ask to confirm it. Its
+- **Step 1.** The log is confirmed by that go-ahead: don't ask to confirm it. Read
+  the document a `Background:` line names before the Change facts. Its
   acceptance items marked `(proposed)` were shown at the go-ahead: record them as
-  the brief's Acceptance without the prefix. If the wanted change, the
-  acceptance or the build method is missing, don't ask: stop and hand back, saying
+  the brief's Acceptance without the prefix. A `Build / check` value marked
+  `(proposed)` was shown at the go-ahead the same way: record it, without the
+  prefix, as the brief's **Build check**, and add this bullet to **The change**:
+  `Default applied (quick): Build check: <value>; proposed from the repo's
+  instructions by brief-log.sh, not confirmed by the engineer.` If the wanted
+  change, the acceptance or the build method is missing (a `Build / check` of
+  `unknown` counts as missing), don't ask: stop and hand back, saying
   which.
 - **Step 2.** A choice with more than one reasonable option and a recommended one
   takes the recommended; record it in **The change**, in that section's usual
@@ -98,10 +107,15 @@ Decision rule**: it cannot be waived by being quick. The differences from Flow:
   step 5 still run.
 - **Step 7.** Record the event and delete the draft folder as usual, then report
   the Goal, the Acceptance, the task list and each default applied in a few lines
-  of chat. Ask no what-next question, recommend no fresh session and offer no
+  of chat. The report names every item that was proposed rather than stated (each
+  `(proposed)` acceptance item and a proposed build check), so the engineer sees
+  them when the brief is written. Ask no what-next question, recommend no fresh session and offer no
   hand-off, and do not end the turn: `tt-workflow-quick` reads this section and
   runs it as its own step 5 (it does not start this skill), and its step 6, the
-  build with `tt-execute-lite`, follows in this same response.
+  build with `tt-execute-lite`, follows in this same response. When
+  `section.sh stops` exits 0 (the skill was started for one section, not by the
+  quick shortcut), run the guard of step 7 instead: record `done` and end the
+  turn after the brief is written.
 
 ## Flow
 
@@ -200,7 +214,11 @@ Record that the brief is written (silent, best-effort; `<common>/events.md`):
 `bash "<common>/scripts/tt-event.sh" emit lite.brief_written --prefix "<Prefix>" --folder "<feature folder>" --skill tt-lite-brief`.
 
 Delete the draft folder (say so). Give the path and the **Goal**,
-**Acceptance** and task list in chat, then ask (`AskUserQuestion`,
+**Acceptance** and task list in chat.
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-lite-brief"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+Then ask (`AskUserQuestion`,
 `<common>/orchestration.md` §8): **Start building now** · **Continue in a new
 session** · **Not now**. Recommend **Continue in a new session** (and list it
 first) once the conversation has run two or more skills or is long, which a

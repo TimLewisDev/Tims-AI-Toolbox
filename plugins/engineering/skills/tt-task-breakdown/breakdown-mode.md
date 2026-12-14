@@ -25,6 +25,10 @@ Tell the engineer what was found and where you're resuming.
 
 ## 1. Setup (main)
 
+If the argument is a path ending `focus-log.md`, follow **From a Focus Log**
+below instead of the first three bullets; the other bullets of this step still
+apply.
+
 - Read the plan's header (`md-section.sh get <plan> "# "` or its first 30 lines)
   and its heading index (`md-section.sh index <plan>`). Note the `Revision`
   ("Plan read"), the base branch, prerequisites, step order and which steps can
@@ -42,6 +46,46 @@ Tell the engineer what was found and where you're resuming.
 - Check the state the work will start from: the current branch, whether the
   working tree is clean, and anything holding the project open. A prerequisite
   the engineer must resolve goes on the prerequisite task and into the review.
+
+## From a Focus Log (no plan)
+
+- **Setup.** Skip the plan's header, the Draft-plan stop, the Revision note and
+  the Blocking-decision check. Create `<draft>`. Write the stand-in plan with
+  `bash "<scripts>/brief-log.sh" mini-plan "<focus log>" "<draft>/mini-plan.md"`.
+  It is "the plan" in steps 2 to 11 (`ids.sh defined`, `donewhen.sh`,
+  `verify-refs.sh`, the skeleton's Plan line, `card-scaffold.sh`,
+  `coverage.sh`), and it is deleted with `<draft>` in step 13. The repo is the
+  git top level of the current directory. Ask the engineer once for the base
+  branch (`AskUserQuestion`, `<common>/orchestration.md` §8), recommending the
+  branch `git symbolic-ref --short refs/remotes/origin/HEAD` names, without
+  `origin/`; then pin `BASE_SHA` as step 1 says. The Build check is the log's
+  `Build / check` value without its `(proposed)` prefix, and says "(proposed,
+  from the repo's instructions)" when it was marked.
+- **Context pack.** `context.md` names the stand-in as the plan, revision 1,
+  and says there is no Future Iterations, Tech Plan or Tech Proposals document.
+- **Skeleton.** The first line is
+  `- Plan: <absolute path of mini-plan.md> · revision 1 · BASE_SHA <sha>`. There
+  is one `### From §1.` section; every task traces to `§1`.
+- **Header part.** Write `parts/00-header.md` as below, in the link style the
+  sibling documents use. The first 30 lines of the finished breakdown, Overview
+  included, must not contain the words "tech plan" in any case, and must hold
+  no `plan read:` text:
+
+  ```markdown
+  # <Feature>: Task Breakdown
+
+  - **Source:** brief log <link to the focus log> (written <YYYY-MM-DD>)
+  - **Task Status (resume here):** <link>
+  - **Repo:** `<absolute path>` · base `<branch>` · working branch `<branch>`
+  - **Verified against:** `<base>` @ `<short sha>` on <YYYY-MM-DD>
+  - **Build check:** <as above>
+
+  ## Overview
+  <Plain English, 3–6 sentences.>
+  ```
+
+  There is no `Also:` line and no `ID key` line.
+- **Everything else** (steps 3 to 5 and 7 to 13) runs as written.
 
 ## 2. Context pack (main, one response)
 
@@ -230,7 +274,11 @@ following `<skill>/../tt-task-status/briefs/init.md`.
 
 ## 13. Finish
 
-Delete `<draft>` and say so. Report the two paths and the unit count, then ask
+Delete `<draft>` and say so. Report the two paths and the unit count.
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<folder>" "tt-task-breakdown"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+Then ask
 (`AskUserQuestion`, `<common>/orchestration.md` §8), naming the first ready unit:
 **Start WU1** · **Continue in a new session** (`<common>/session-handoff.md`;
 put it first, as recommended, when this conversation also ran the planning or

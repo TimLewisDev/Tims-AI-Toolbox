@@ -53,6 +53,10 @@ edits this structure in place.
 | Date | Tasks / Units | Change | Why | Approved by |
 |---|---|---|---|---|
 
+# Plan Answers
+| Unit | Revision | Answer | Date |
+|---|---|---|---|
+
 # Step Log
 
 ## <ID> — <title>
@@ -72,9 +76,16 @@ edits this structure in place.
 - Why High Impact:
 ```
 
+Plan Answers holds one row per answer and a row is never edited, so a later
+plan revision adds a row for the same unit. Revision is the plan's `Revision`
+the answer was given for. Answer is `reopened` or `accepted`. The latest row
+for a unit, against the plan's current revision, decides whether a Done unit is
+answered. Rows are written by `status-record.sh <status> answer`.
+
 ## Task Status (standalone)
 
 The same template without **Current Unit**, the **Work Unit Board**, **Work
-Unit Validation** and **Breakdown Changes**. Progress reads `<n> of <m> tasks
+Unit Validation**, **Breakdown Changes** and **Plan Answers** (an answer is
+recorded against a unit on the Work Unit Board). Progress reads `<n> of <m> tasks
 Done`. The Documents line links the plan, and the Task Board drops its Work unit
 column.

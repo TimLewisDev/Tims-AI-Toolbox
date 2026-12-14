@@ -181,6 +181,12 @@ answers should be one pick, not a reply to type.
   a skill the engineer started themselves, and `tt-plan-signoff`, which closes
   `tt-adversarial-plan`. Questions inside a skill's work (a scope check, a fix
   task, a stage's exit) are always its own.
+- **A skill started for one section stops at its own end.** A skill started
+  with `TT_SECTION` set reports what it finished, records it with
+  `section.sh done`, and leaves what comes next to the caller, whatever it would
+  otherwise have offered: no what-next question and no other skill invoked.
+  `TT_SECTION=quick` is not a stop. A skill knows by asking
+  `bash "<common>/scripts/section.sh" stops`, which exits 0 when it must stop.
 - **Say the question once.** Don't repeat in prose, before or after the tool
   call, what the question already says. Context that the answer depends on
   (the findings, the diff, the checklist) goes above it; the ask itself does not.

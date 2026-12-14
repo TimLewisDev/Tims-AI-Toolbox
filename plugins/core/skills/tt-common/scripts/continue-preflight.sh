@@ -6,7 +6,7 @@ set -eu
 
 usage() {
 	cat >&2 <<'EOF'
-usage: continue-preflight.sh <task status.md> <task breakdown.md> [--plan <plan.md>] [--repo <dir>]
+usage: continue-preflight.sh <task status.md> <task breakdown.md> [--plan <plan.md>] [--repo <dir>] [--touched <unit>,<unit>]
 
 Read-only. Prints a TSV of findings, then summary lines.
 
@@ -29,6 +29,16 @@ Checks:
              status-counts.sh reports a board inconsistency
 Summary lines:
   plan: revision <read> (unchanged) | revision <read> -> <now> (drift)
+  plan: brief revision <read> (unchanged) | brief revision <read> -> <now> (drift)
+             for a lite brief, which is its own plan: the status's "Brief read:"
+             against the brief's own revision. A lite status without a
+             "Brief read:" line gives
+             plan: not checked (the document is its own plan)
+  plan-hold: <unit> has no answer for revision <N>
+             printed after the plan: line, once for each unit named by
+             --touched whose last row in the status's "# Plan Answers" table is
+             not for revision <N>. Only while the plan is ahead of "plan read";
+             nothing is printed when the plan is unchanged. It makes the exit 1.
   needs_model: no | yes (<reasons>)
 
 The plan defaults to the breakdown header's first [[link]] or (link), resolved
@@ -44,11 +54,12 @@ die() { echo "continue-preflight.sh: $*" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 case "$1" in -h | --help) usage ;; esac
 status=$1; bd=$2; shift 2
-plan=""; repo=""
+plan=""; repo=""; touched=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--plan) plan=${2:?}; shift 2 ;;
 		--repo) repo=${2:?}; shift 2 ;;
+		--touched) touched=${2:?}; shift 2 ;;
 		*) usage ;;
 	esac
 done
@@ -84,8 +95,15 @@ reasons=()
 read_rev=$(printf '%s\n' "$head_bd" | sed -n 's/.*[Pp]lan read:[^0-9]*revision \([0-9][0-9]*\).*/\1/p' | head -n 1)
 plan_line="plan: not checked (no plan found)"
 drift=0
+now_rev=""
 if [ -n "$plan" ] && [ "$plan" -ef "$bd" ]; then
 	plan_line="plan: not checked (the document is its own plan)"
+	read_rev=$(bash "$here/plan-read.sh" get "$work/status" 2>/dev/null || true)
+	now_rev=$(sed -n '1,40p' "$work/bd" | sed -n 's/.*Revision:\**[ \t]*\**\([0-9][0-9]*\).*/\1/p' | head -n 1)
+	if [ -n "$read_rev" ] && [ -n "$now_rev" ]; then
+		if [ "$read_rev" = "$now_rev" ]; then plan_line="plan: brief revision $read_rev (unchanged)"
+		else plan_line="plan: brief revision $read_rev -> $now_rev (drift)"; drift=1; fi
+	fi
 elif [ -n "$plan" ] && [ -f "$plan" ]; then
 	now_rev=$(tr -d '\r' <"$plan" | sed -n '1,40p' | sed -n 's/.*Revision:\**[ \t]*\**\([0-9][0-9]*\).*/\1/p' | head -n 1)
 	if [ -z "$read_rev" ] || [ -z "$now_rev" ]; then
@@ -130,11 +148,16 @@ sec == "Step Log" && ent != "" && infiles {
 		if (p ~ /[\/.]/ && p !~ /[ *]/) print ent "\t" kind "\t" p > (OUT "/logfiles") }
 	next
 }
+sec == "Plan Answers" && /^[ \t]*\|/ {
+	if (hdr) { hdr = 0; sep = 1; next }
+	if (sep) { sep = 0; next }
+	split_row($0, c); print plain(c[1]) "\t" plain(c[2]) "\t" plain(c[3]) > (OUT "/answers"); next
+}
 sec == "Work Unit Validation" && /^## / { u = substr($0, 4); sub(/[ \t]+—.*$/, "", u); cu = plain(u); next }
 sec == "Work Unit Validation" && cu != "" && /^- Run:/ { r = $0; if (match(r, /[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2})?/)) last[cu] = substr(r, RSTART, RLENGTH) }
 END { for (u in last) print u "\t" last[u] > (OUT "/runs") }
 ' "$work/status"
-touch "$work/tasks" "$work/units" "$work/logfiles" "$work/runs" "$work/header" "$work/branch"
+touch "$work/tasks" "$work/units" "$work/logfiles" "$work/runs" "$work/header" "$work/branch" "$work/answers"
 
 # Board agreement with the breakdown.
 if bash "$here/status-boards.sh" "$bd" >"$work/boards" 2>/dev/null; then
@@ -266,13 +289,23 @@ printf '%s\n' "$derived" | grep -v '^! ' | while IFS= read -r l; do
 	:
 done
 
+# Done units a plan change may touch that have no answer for the current revision.
+: >"$work/holds"
+if [ -n "$touched" ] && [ "$drift" = 1 ] && [ -n "$now_rev" ]; then
+	for u in $(printf '%s' "$touched" | tr ',' ' '); do
+		have=$(awk -F'\t' -v U="$u" '$1 == U { r = $2 } END { print r }' "$work/answers")
+		[ "$have" = "$now_rev" ] || printf 'plan-hold: %s has no answer for revision %s\n' "$u" "$now_rev" >>"$work/holds"
+	done
+fi
+
 printf 'check\titem\tfound\texpected\tkind\n'
 cat "$findings"
 echo "$plan_line"
+cat "$work/holds"
 if [ ${#reasons[@]} -gt 0 ]; then
 	printf 'needs_model: yes (%s)\n' "$(printf '%s; ' "${reasons[@]}" | sed 's/; $//')"
 else
 	echo "needs_model: no"
 fi
-[ -s "$findings" ] || [ "$drift" = 1 ] && exit 1
+[ -s "$findings" ] || [ "$drift" = 1 ] || [ -s "$work/holds" ] && exit 1
 exit 0

@@ -60,10 +60,13 @@ base=$(printf '%s\n' "$head_bd" | grep -m1 '\*\*Repo:\*\*' | sed -n 's/.*base `\
 build=$(printf '%s\n' "$head_bd" | sed -n 's/.*\*\*Build check:\*\*[ \t]*//p' | head -n 1)
 [ -n "$build" ] || build="not recorded"
 if [ -z "$plan" ]; then
-	link=$(printf '%s\n' "$head_bd" | grep -m1 -i 'tech plan' | sed -n 's/.*\[\[\([^]|#]*\).*/\1/p')
+	# A breakdown made from a brief log has no tech plan line; its Source line links the log.
+	planline=$(printf '%s\n' "$head_bd" | grep -m1 -i 'tech plan' || true)
+	[ -n "$planline" ] || planline=$(printf '%s\n' "$head_bd" | grep -m1 -i '\*\*Source:\*\*' || true)
+	link=$(printf '%s\n' "$planline" | sed -n 's/.*\[\[\([^]|#]*\).*/\1/p')
 	[ -n "$link" ] && plan="$(dirname "$bd")/$link.md"
 	if [ -z "$link" ]; then
-		link=$(printf '%s\n' "$head_bd" | grep -m1 -i 'tech plan' | sed -n 's/.*](\([^)#]*\).*/\1/p')
+		link=$(printf '%s\n' "$planline" | sed -n 's/.*](\([^)#]*\).*/\1/p')
 		[ -n "$link" ] && plan="$(dirname "$bd")/$(printf '%s' "$link" | sed 's/%20/ /g')"
 	fi
 fi

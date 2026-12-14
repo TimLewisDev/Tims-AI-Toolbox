@@ -85,10 +85,7 @@ stage_skip() {
 	why=${why%$'\r'}
 	if [ "$lock" = 1 ]; then WHY=$why; return; fi
 	if [ "$on" = off ]; then WHY="It is already left out."; return; fi
-	case $key in
-	explore | scope | approach | whole-plan | review) SKIP=1 ;;
-	*) WHY="This stage can't be left out." ;;
-	esac
+	SKIP=1
 }
 
 # can_skip <kind> <step>: sets SKIP and WHY

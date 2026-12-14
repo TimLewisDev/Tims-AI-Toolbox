@@ -19,8 +19,8 @@ the model never edits the Stages table or the stage profile to skip.
      stage key (`explore`, `requirements`, `scope`, `approach`, `design`,
      `whole-plan`); the label reads like "the Requirements challenge".
    - `stage`: another stage of the workflow. `step` is its key from
-     `stages.sh show` (`scope`, `approach`, `design`, `whole-plan`, `signoff`,
-     `breakdown`, `build`, `review`); the label is its name.
+     `stages.sh show` (`debug`, `scope`, `approach`, `design`, `whole-plan`,
+     `signoff`, `breakdown`, `build`, `review`, `merge`); the label is its name.
    - `skill`: a skill the entry point is about to run. `step` is its name
      (`tt-task-breakdown`, ...); the label says what it will do.
 2. **Say in one line what you are waiting for** ("Waiting for you in the app to
@@ -46,10 +46,11 @@ the model never edits the Stages table or the stage profile to skip.
 the reason when not), and `answer skip` is refused when it may not:
 
 - Any planning stage's adversary challenge, while it is pending.
-- A stage the stage profile can leave out and that has not begun: Explore,
-  Scope & Constraints, Approach, Whole plan, Review (`stages.sh`).
-- Never Requirements, Technical Design, Sign-off, the Task Breakdown once work
-  has started, or Build.
+- Any stage the stage profile can leave out, at any time: every stage
+  `stages.sh show` lists except Requirements, Technical Design and Sign-off
+  (`stages.sh`).
+- Never Requirements, Technical Design or Sign-off, which stay on inside a
+  plan.
 
 Skipping a challenge records `Closed (challenge skipped: skipped by the
 engineer)` in the Stages table and the stage's `plan.<stage>_closed` event in the

@@ -60,3 +60,7 @@ document:
 
 Answer follow-up questions in the same session, and record the results through
 `tt-task-status`.
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<folder>" "tt-coder"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, nothing more is asked here: the standalone run ends as above.
+
+Here `<folder>` is the folder of the Task Status document the run uses.

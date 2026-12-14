@@ -238,6 +238,25 @@ recorded by `breaks.sh answer`, and a skip is carried out by script
 off` for a stage). Without `TT_BREAK` nothing changes. The protocol is
 `tt-common/breaks.md`.
 
+### Skills that stop at their own end
+
+A companion app that starts a skill for one step of a feature sets `TT_SECTION`
+to that step's key (`explore`, `debug`, `plan`, `breakdown`, `build`, `review`
+or `merge`) and `TT_SECTION_RUN` to an opaque run id of its own.
+
+A skill started that way stops at its own end: it asks `section.sh stops`, and
+when that exits 0 it records `section.sh done <folder> <skill>`, says in one
+line what it finished, offers no what-next question and invokes no other skill.
+`tt-execute` and `tt-execute-lite` stop after each work unit rather than only
+at the end of the build.
+
+`done` appends one tab-separated line (epoch seconds, the step, the run id and
+the skill) to `<folder>/.tt/section-finished.tsv`, and `section.sh finished
+<folder>` prints that file.
+
+`TT_SECTION=quick` is the quick shortcut and is not a stop. With `TT_SECTION`
+unset or empty nothing changes and every skill asks its questions as before.
+
 ### The documents
 
 All the documents for a feature sit in one folder (an Obsidian vault or a
@@ -334,13 +353,14 @@ sections of a `SKILL.md` their brief needs):
 - **Scripts do the mechanical checks** (bash and git only):
   `verify-refs.sh` (every path and `path:line` a doc cites, at a commit),
   `check-planning-ids.sh`, `assemble.sh`, `md-section.sh`, `ids.sh`,
-  `status-boards.sh` and `status-counts.sh`.
+  `status-boards.sh`, `status-counts.sh` and `section.sh` (whether a skill
+  must stop at its own end, and where it records that it finished).
 - **Scripts write the Task Status, not the model.** In `tt-execute` every
   routine update is one call: `status-set.sh` (a status change, with the unit,
-  header and Resume Here following), `status-log.sh` (applies the result file
+  header and Resume Here following, including a reopen of a Done unit), `status-log.sh` (applies the result file
   a coder subagent writes, so its report is never re-typed) and
   `status-record.sh` (decisions, risks, validation attempts, each check's
-  answer). `continue-preflight.sh` does the reconcile and the plan-drift check
+  answer, and a per-unit answer to a revised plan). `continue-preflight.sh` does the reconcile and the plan-drift check
   without a subagent, `run-checks.sh` runs a unit's `checks` block, and
   `validation-checklist.sh` drafts the engineer's checklist. `execute-load.sh`
   prints everything a session starts from in one call, `handoff.sh` writes
@@ -349,6 +369,12 @@ sections of a `SKILL.md` their brief needs):
   drafts a fix task after a failed check. Subagents are
   spawned only when a script reports something that needs judgement, or
   can't parse an older document.
+- **Scripts also move a plan on, put old work away and start from a brief.**
+  `plan-read.sh` moves the "plan read" revision; `plan-archive.sh` moves a
+  superseded plan set into `.tt/<prefix> - Earlier versions/` and
+  `keep-earlier.sh` copies a file there before a skill writes over it;
+  `brief-log.sh` writes a minimal Focus Log from a plan or a ticket so Build
+  and Task Breakdown can start from a brief.
 - **Scripts write the copied parts of a breakdown.** `donewhen.sh` numbers the
   plan's "Done when" items one way; `skeleton-check.sh` checks the skeleton
   against the plan before the engineer sees it; `skeleton-render.sh` writes

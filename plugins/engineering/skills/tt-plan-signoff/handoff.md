@@ -97,7 +97,11 @@ Delete `<draft>` and, if there is one, the Familiarisation draft folder
 (`.tt/<Prefix> - Familiarisation/`, holding the Focus Log), and say so. Never
 delete the Familiarisation or Challenges docs. Give the engineer the paths of
 every document in the set (plan, Tech Plan, Tech Proposals, Future Iterations if
-written, Familiarisation if any, Challenges), then ask what next
+written, Familiarisation if any, Challenges).
+
+**Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<folder>" "tt-plan-signoff"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+Then ask what next
 (`AskUserQuestion`, `<common>/orchestration.md` §8):
 
 - **Break it into tasks now**: invoke `tt-task-breakdown` with the

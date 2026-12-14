@@ -112,7 +112,7 @@ You are the **navigator** in a pair; the engineer is the **driver**.
 2. Read the **working tree**: the bug is in their checkout. Record the target
    as `working tree @ <short sha> (clean | dirty: N files)`, today's date and
    the branch. A pinned commit only if they ask for one (then say so in the log).
-3. Create `<dbg>/debug-log.md` from the template and `<dbg>/research/`. Put
+3. If `<dbg>/debug-log.md` already exists and you were not asked to resume it, keep the earlier one first: run `bash "<scripts>/keep-earlier.sh" "<doc folder>" ".tt/<Prefix> - Debug/debug-log.md"` and say in one line where the copy went. Then create `<dbg>/debug-log.md` from the template and `<dbg>/research/`. Put
    the repo's absolute path in **Repo** (the documents may live elsewhere, and
    `tt-debug-doc` needs it), and their words in **Symptom**, **Expected / Actual**, **Reproduction** and
    **Since / last good**; their suspicions go in as hypotheses marked
@@ -212,7 +212,9 @@ best next experiment in **Open questions**.
    first.
 2. `bash "<scripts>/debug-doc.sh" --check "<debug log>"` lists anything the log
    lacks for a report; fill it from what the engineer has said, or ask.
-3. Offer, with `AskUserQuestion`: **write the debug doc** (invoke `tt-debug-doc`
+3. **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-debug"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
+
+   Offer, with `AskUserQuestion`: **write the debug doc** (invoke `tt-debug-doc`
    with the log path) · **hand the fix to a lite brief** (invoke `tt-lite-brief`
    with the log path; only after a confirmed root cause; the build then runs
    with `/tt-execute-lite` in a fresh session) · **continue in a new session**
