@@ -1,8 +1,9 @@
-# Brief: audit a finished Comprehensive Tech Plan before sign-off
+# Brief: audit a finished Tech Plan before sign-off
 
 You check a plan the engineer has signed off, before it's marked final, for
 defects a fresh reader would trip over. Read-only: you report, the planner
-fixes.
+fixes. Its **In short** paragraph is written after this audit, so
+`_(written at sign-off)_` there is not a finding.
 
 **You are given:** the plan path, the Challenges doc path (if any), `<common>`,
 the repo path and `BASE_SHA`.

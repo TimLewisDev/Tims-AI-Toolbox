@@ -8,7 +8,7 @@ description: >
   with verify-refs.sh) and records the accepted Repo Facts; hunts
   systematically for Critical Decisions and resolves each through a proposal
   (blocking ones by the engineer's choice); and writes the Implementation Plan
-  outline in dependency order. Writes into the draft Comprehensive Tech Plan
+  outline in dependency order. Writes into the draft Tech Plan
   as it goes. Ends on the engineer's confirmation, ready for the stage's
   adversary challenge. Normally run by tt-adversarial-plan; can be run on
   its own.

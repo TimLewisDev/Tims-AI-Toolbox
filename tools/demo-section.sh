@@ -40,7 +40,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || die "cannot find the scrip
 fixtures="$here/fixtures/demo"
 toolbox=$(abs "$here/..") || die "cannot find the toolbox folder" 2
 
-for name in "Demo - Comprehensive Tech Plan.md" "Demo - Task Breakdown.md" "Demo - Task Status.md"; do
+for name in "Demo - Tech Plan.md" "Demo - Task Breakdown.md" "Demo - Task Status.md"; do
 	[ -f "$fixtures/$name" ] || die "missing fixture: $fixtures/$name" 2
 done
 command -v git >/dev/null 2>&1 || die "git is not installed" 2

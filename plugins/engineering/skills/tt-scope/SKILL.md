@@ -7,7 +7,7 @@ description: >
   break, and the hard constraints (performance, platform, compatibility,
   ownership, sequencing, repo rules, base branch), seeding non-goals from what
   the Familiarisation doc deliberately left out. Writes Scope / Non-Goals (S)
-  and Constraints (C) into the draft Comprehensive Tech Plan as they are
+  and Constraints (C) into the draft Tech Plan as they are
   agreed, and notes excluded work for Future Iterations. Ends on the
   engineer's confirmation, ready for the stage's adversary challenge. Normally
   run by tt-adversarial-plan; can be run on its own.

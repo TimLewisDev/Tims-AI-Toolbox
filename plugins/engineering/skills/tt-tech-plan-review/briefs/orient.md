@@ -4,20 +4,21 @@ You read a whole plan set so the review conversation doesn't have to, and write
 an index it can navigate by. Read-only, except for the index file. You judge
 nothing about the plan's quality.
 
-**You are given:** the paths you have (comprehensive plan and/or Tech Plan),
-and `<common>` (the `tt-common` folder).
+**You are given:** the plan's path, and `<common>` (the `tt-common` folder).
 
 Read `<common>/subagent-rules.md` first.
 
 ## Do
 
-1. Find the set: the comprehensive plan (from the Tech Plan's header link if
-   needed), the Tech Plan, the Tech Proposals, Future Iterations,
+1. Find the set: the plan, the Tech Proposals, Future Iterations,
    Familiarisation and Challenges (header links, or same folder and prefix),
    and, if they exist beside the plan, the Task Breakdown and Task Status. If
-   the comprehensive plan can't be found, return `status: blocked`.
+   the path you were given has a `**Mirrors revision:**` line, it is an older
+   folder's short summary, not the plan: use the path
+   `bash "<common>/scripts/plan-doc.sh" "<folder>" "<Prefix>"` prints instead,
+   and ignore the summary. If the plan can't be found, return
+   `status: blocked`.
 2. Work out:
-   - **sync:** the Tech Plan's `Mirrors revision` against the plan's `Revision`;
    - **plan:** name, Revision, Status line (signed off or last amended, date);
    - **open proposals:** every `Open` or `Default applied` proposal, from **At a
      glance** (`md-section.sh get <proposals> "## At a glance"`);
@@ -27,8 +28,8 @@ Read `<common>/subagent-rules.md` first.
      there's a breakdown but no Task Status, say so;
    - **base branch** from the plan's header.
 3. Build the index with the scripts, not by hand:
-   `md-section.sh index` on every document, `ids.sh defined` on the plan and
-   the proposals, `ids.sh cited` on the Tech Plan.
+   `md-section.sh index` on every document, and `ids.sh defined` on the plan
+   and the proposals.
 4. Write `<plan folder>/.tt/<Prefix> - Review/index.md`:
 
 ```markdown
@@ -36,7 +37,6 @@ Read `<common>/subagent-rules.md` first.
 
 ## Orientation
 - Plan: <path> · rev <N> · <status line>
-- Tech Plan: <path> · mirrors rev <M> · <in sync | out of sync>
 - Proposals: <path> · open: <P IDs with status, or none>
 - Future Iterations: <path or none>
 - Familiarisation: <path or none> · Challenges: <path, counts by outcome, or none>

@@ -15,8 +15,7 @@ risk** named as below: the script reads the options from them.
 # <Feature>: Tech Proposals
 
 The options weighed for each decision in this plan, laid out for review. The
-decisions are recorded in the <Comprehensive Tech Plan link>; the <Tech Plan
-link> summarises them.
+decisions are recorded in the <Tech Plan link>.
 
 - **Last updated:** <YYYY-MM-DD HH:MM>
 - **Statuses:** `Open` waiting for a decision · `Default applied` recommendation
@@ -36,7 +35,7 @@ link> summarises them.
 |---|---|
 | **Status** | Open · Default applied · Decided <YYYY-MM-DD> · Superseded by Pn (<YYYY-MM-DD>) |
 | **Type** | Approach · Requirement or scope · Blocking decision · Review item |
-| **Decides** | <IDs in the comprehensive plan, linked> |
+| **Decides** | <IDs in the plan, linked> |
 
 ### The question
 <2–4 plain sentences: what has to be decided, why now, and what depends on it.>

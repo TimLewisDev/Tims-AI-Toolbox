@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# donewhen.sh: list every "Done when" item of a Comprehensive Tech Plan's
+# donewhen.sh: list every "Done when" item of a Tech Plan's
 # implementation steps, numbered the one way every tt-* skill and script
 # numbers them.
 set -eu

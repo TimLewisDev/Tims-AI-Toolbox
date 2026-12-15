@@ -7,7 +7,7 @@ This is the compact operational layer for task-breakdown and execution skills.
 
 1. Existing codebase at the plan's base revision.
 2. Explicit engineer instructions.
-3. Comprehensive Tech Plan and Future Iterations.
+3. Tech Plan and Future Iterations.
 4. Task Breakdown.
 
 A card never overrides the plan. A plan/code conflict is a Critical Decision.

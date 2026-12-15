@@ -54,7 +54,7 @@ prints the path.
 | `plan.design_closed` | full | Technical design stage closed | `tt-adversarial-plan` |
 | `plan.whole_closed` | full | The whole-plan challenge closed | `tt-adversarial-plan` |
 | `plan.signed_off` | full | The engineer signed off the plan | `tt-plan-signoff` |
-| `plan.revised` | full | A review session raised the Comprehensive Tech Plan's revision (`qualifier` is the new revision number) | `tt-tech-plan-review` |
+| `plan.revised` | full | A review session raised the Tech Plan's revision (`qualifier` is the new revision number) | `tt-tech-plan-review` |
 | `plan.archived` | full | A superseded plan set was moved aside so the feature can be planned again (`qualifier` is the archive's dated folder name) | `plan-archive.sh` |
 | `breakdown.written` | full | The task breakdown was written and its Task Status created | `status-init.sh` |
 | `lite.brief_written` | lite | The Lite Brief was written and checked | `tt-lite-brief` |

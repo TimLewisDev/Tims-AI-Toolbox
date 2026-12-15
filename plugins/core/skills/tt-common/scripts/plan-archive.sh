@@ -13,8 +13,9 @@ Moves the plan set of the feature in <folder> named <prefix> into
 <folder>/.tt/<prefix> - Earlier versions/<stamp>/, where <stamp> is the local
 time as YYYY-MM-DD-HHMMSS (-2, -3 and so on are added when that folder already
 exists, so nothing is ever overwritten). The moved items, where they exist:
-  documents: Comprehensive Tech Plan, Tech Proposals, Challenges, Tech Plan,
-             Future Iterations, Task Breakdown, Task Status, Lite Brief
+  documents: Tech Plan, Comprehensive Tech Plan (an older plan's name), Tech
+             Proposals, Challenges, Future Iterations, Task Breakdown, Task
+             Status, Lite Brief
   folders in .tt: <prefix> - Plan, - Task Breakdown, - Questions,
              - Task Status, - Review
   the file .tt/break (the recorded wait at a break)
@@ -30,8 +31,8 @@ put back and nothing is changed.
 --dry-run prints one "<name><TAB>file|folder" line per item and changes nothing.
 On success the archive folder's path is printed.
 
-Refuses (exit 1) when neither "<prefix> - Comprehensive Tech Plan.md" nor
-"<prefix> - Lite Brief.md" is in <folder>.
+Refuses (exit 1) when the feature has neither a plan (plan-doc.sh) nor a
+"<prefix> - Lite Brief.md" in <folder>.
 
 Exit: 0 ok, 1 refused or failed, 2 usage error.
 EOF
@@ -63,7 +64,9 @@ done
 [ "${folder%/}" != "" ] && folder=${folder%/}
 [ -d "$folder" ] || { echo "plan-archive.sh: no such folder: $folder" >&2; exit 2; }
 
-if [ ! -f "$folder/$prefix - Comprehensive Tech Plan.md" ] && [ ! -f "$folder/$prefix - Lite Brief.md" ]; then
+. "$here/plan-doc.sh"
+plan_doc "$folder" "$prefix"
+if [ -z "$REPLY" ] && [ ! -f "$folder/$prefix - Lite Brief.md" ]; then
 	echo "plan-archive.sh: nothing to archive: no plan or Lite Brief named \"$prefix\" in $folder" >&2
 	exit 1
 fi
@@ -77,7 +80,7 @@ add() {
 	NAME+=("$2")
 	KIND+=("$3")
 }
-for d in "Comprehensive Tech Plan" "Tech Proposals" "Challenges" "Tech Plan" "Future Iterations" "Task Breakdown" "Task Status" "Lite Brief"; do
+for d in "Tech Plan" "Comprehensive Tech Plan" "Tech Proposals" "Challenges" "Future Iterations" "Task Breakdown" "Task Status" "Lite Brief"; do
 	[ -f "$folder/$prefix - $d.md" ] && add "$folder/$prefix - $d.md" "$prefix - $d.md" file
 done
 for d in "Plan" "Task Breakdown" "Questions" "Task Status" "Review"; do

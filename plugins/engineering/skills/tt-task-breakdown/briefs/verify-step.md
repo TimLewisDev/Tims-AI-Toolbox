@@ -1,6 +1,6 @@
 # Brief: verify one plan step against the repo
 
-You check that what one step of a Comprehensive Tech Plan says about the code
+You check that what one step of a Tech Plan says about the code
 is still true at a pinned commit. You do not plan, slice or fix anything.
 
 **You are given:** `<common>/scripts`, the draft folder `<draft>`, the plan path

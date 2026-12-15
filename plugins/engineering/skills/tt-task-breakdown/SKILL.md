@@ -1,7 +1,7 @@
 ---
 name: tt-task-breakdown
 description: >
-  Break an execution-ready Comprehensive Tech Plan (from
+  Break an execution-ready Tech Plan (from
   tt-adversarial-plan) into atomic, dependency-ordered tasks that an AI agent can implement one at a
   time, grouped into work units: the tasks that are validated together.
   Validation and confirmation happen only per work unit, never per task. Each
@@ -21,20 +21,23 @@ metadata:
 ## Usage
 
 ```
-/tt-task-breakdown <comprehensive tech plan>
+/tt-task-breakdown <tech plan>
 /tt-task-breakdown <focus log>   # no plan: break a small change down from its brief log
 ```
 
-- The argument is a Comprehensive Tech Plan: produce the Task Breakdown and
-  initialise the Task Status document.
+- The argument is a Tech Plan: produce the Task Breakdown and initialise the
+  Task Status document.
 - The argument may instead be a Focus Log (a path ending `focus-log.md`,
   written by `brief-log.sh`): the breakdown is then made with no plan, as
   `breakdown-mode.md` step 1 says.
-- In this skill, "the plan" and "the tech plan" always mean the **Comprehensive
-  Tech Plan**. If you're handed the brief Tech Plan or the Tech Proposals
-  instead, follow its header link to the comprehensive plan and use that. Never
-  take design from the brief Tech Plan or the Proposals: they are views of the
-  comprehensive plan for human review.
+- In this skill, "the plan" and "the tech plan" always mean the **Tech Plan**.
+  An older folder holds it as `<Prefix> - Comprehensive Tech Plan.md`, and may
+  hold an old short summary as `<Prefix> - Tech Plan.md` (it has a
+  `**Mirrors revision:**` line). That summary is not the plan:
+  `bash "<common>/scripts/plan-doc.sh" "<folder>" "<Prefix>"` prints the plan's
+  path; use that. If you're handed the Tech Proposals instead, follow its
+  header link to the plan. Never take design from the Proposals: they are a
+  view of the plan for human review.
 - If the argument is a Task Status document, or starts with `continue`,
   `resume` or `status`, reply in one line, "That's `/tt-execute <task status
   doc>`", and stop.
@@ -65,10 +68,9 @@ one part per response.
 
 ```
 tt-adversarial-plan ──► tt-task-breakdown ──► tt-execute ──► tt-coder
- (Comprehensive Tech Plan)   (Breakdown + Status)  (works the units)  (one task per subagent)
-  ├─ Tech Proposals, Future Iterations
-  └─ Tech Plan (brief, for human review, via tt-tech-plan)
-tt-tech-plan-review amends the plan and keeps its views in sync
+ (Tech Plan)            (Breakdown + Status)  (works the units)  (one task per subagent)
+  └─ Tech Proposals, Future Iterations
+tt-tech-plan-review amends the plan, its Proposals and Future Iterations
 ```
 
 This is a **decomposition skill**, not a planning skill and not an

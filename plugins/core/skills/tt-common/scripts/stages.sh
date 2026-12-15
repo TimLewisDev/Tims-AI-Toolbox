@@ -111,9 +111,10 @@ fi
 is_off() { case $OFF in *$'\t'"$1"$'\t'*) return 0 ;; esac; return 1; }
 
 
-# the draft plan, if there is one
+# the draft plan, if there is one (under its name, or the older "Comprehensive Tech Plan";
+# a "Tech Plan" that is the old short summary has no Status line and is passed over)
 draft=""
-for f in "$dir"/*" - Comprehensive Tech Plan.md"; do
+for f in "$dir"/*" - Tech Plan.md" "$dir"/*" - Comprehensive Tech Plan.md"; do
 	[ -f "$f" ] || continue
 	while IFS= read -r l || [ -n "$l" ]; do
 		l=${l%$'\r'}

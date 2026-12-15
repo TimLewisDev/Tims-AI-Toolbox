@@ -1,6 +1,6 @@
 ## Requirements — challenged 2026-11-03 @ `abc1234`
 
-**Target:** Ch - Comprehensive Tech Plan, ## Requirements · **Lens:** challenge-lens.md ·
+**Target:** Ch - Tech Plan, ## Requirements · **Lens:** challenge-lens.md ·
 **Found:** 1 blocking, 1 significant, 1 minor
 
 ### CH1 — A repeated trigger is not covered

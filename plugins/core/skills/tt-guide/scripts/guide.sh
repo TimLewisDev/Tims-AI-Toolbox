@@ -84,7 +84,7 @@ need_readme() {
   plan a feature .......... /tt-adversarial-plan [idea, doc, spec or ticket]
   resume planning ......... /tt-adversarial-plan resume <draft plan>
   review or change a plan . /tt-tech-plan-review [tech plan]
-  break it into tasks ..... /tt-task-breakdown <comprehensive tech plan>
+  break it into tasks ..... /tt-task-breakdown <tech plan>
   build ................... /tt-execute <task status>
   small change, no plan ... /tt-coder <plan, spec or ticket>
   small feature or a bug .. /tt-workflow-lite [bug | feature]
@@ -304,6 +304,17 @@ update() {
 		fi
 	}
 
+	# A tt-* link whose skill was retired from the toolbox: its target is gone.
+	stale_links() {
+		local l n d current
+		for l in "$1"/tt-*; do
+			[ -L "$l" ] && [ ! -e "$l" ] || continue
+			n=$(basename "$l") current=0
+			for d in "${skill_dirs[@]}"; do [ "$(basename "$d")" = "$n" ] && current=1; done
+			[ "$current" = 0 ] && printf '%s\n' "$l"
+		done
+	}
+
 	check_links() {
 		local skills_dir=$1
 		printf '\nLink check (%s):\n' "$skills_dir"
@@ -325,6 +336,9 @@ update() {
 				fi
 			fi
 		done
+		while IFS= read -r link; do
+			[ -n "$link" ] && printf '  STALE     %s  (a retired skill: update apply removes it)\n' "$(basename "$link")"
+		done < <(stale_links "$skills_dir")
 		printf '%d OK, %d missing, %d broken.\n' "$ok" "$missing" "$broken"
 	}
 
@@ -365,6 +379,16 @@ update() {
 				fi
 			fi
 		done
+		while IFS= read -r link; do
+			[ -n "$link" ] || continue
+			if remove_link "$link"; then
+				printf 'Removed  %s (a retired skill)\n' "$(basename "$link")"
+				changed=$((changed+1))
+			else
+				printf 'FAILED   %s (could not remove a retired skill link)\n' "$(basename "$link")"
+				failed=1
+			fi
+		done < <(stale_links "$skills_dir")
 		if [ $changed -eq 0 ]; then
 			printf 'All %d links already correct.\n' "$ok"
 		else

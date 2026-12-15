@@ -65,7 +65,7 @@ obvious. Escalate it, pause, and wait for the engineer.
 1. Existing codebase reality and architecture
 2. Explicit engineer instructions
 3. The task card, when one is given
-4. The Comprehensive Tech Plan (or, standalone, the plan you were handed)
+4. The Tech Plan (or, standalone, the plan you were handed)
 5. General engineering best practices
 
 The existing codebase is always the source of truth. If the task card or plan

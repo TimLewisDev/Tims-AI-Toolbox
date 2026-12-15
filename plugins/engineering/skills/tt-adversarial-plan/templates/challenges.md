@@ -19,7 +19,7 @@ Future Iterations) · `Dismissed` (minor, not taken up).
 
 # <Feature>: Challenges
 
-- **Comprehensive Tech Plan:** <link> · **Familiarisation:** <link, or omit>
+- **Tech Plan:** <link> · **Familiarisation:** <link, or omit>
 - Each planning stage was challenged by an adversary that saw only the written
   documents and the code, not the conversation. Every challenge was put to the
   engineer.

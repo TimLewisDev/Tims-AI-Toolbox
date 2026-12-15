@@ -36,8 +36,8 @@ metadata:
 below changes.
 
 If the argument is missing, or isn't a Lite Brief (its title doesn't end
-"Lite Brief", or `lite-check.sh` can't read it), ask and stop. A Comprehensive
-Tech Plan means `/tt-task-breakdown`; a Task Breakdown or Task Status means
+"Lite Brief", or `lite-check.sh` can't read it), ask and stop. A Tech Plan
+means `/tt-task-breakdown`; a Task Breakdown or Task Status means
 `/tt-execute`. Do not guess from the working tree.
 
 ## How to run this skill

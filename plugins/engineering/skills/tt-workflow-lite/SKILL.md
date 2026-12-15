@@ -102,7 +102,7 @@ ends here with the block.
   | debugged | nothing left; or the fix: `/tt-lite-brief <debug log>` |
   | built and validated | nothing left; congratulate the engineer if `start` showed the party Tatty; the commit and the MR are theirs |
 
-- **Anything else** (a Comprehensive Tech Plan, a Task Breakdown, a plan being
+- **Anything else** (a Tech Plan, a Task Breakdown, a plan being
   drafted, a Familiarisation doc): this folder is on the full pipeline. Say so,
   point at `/tt-workflow "<folder>"`, and stop.
 

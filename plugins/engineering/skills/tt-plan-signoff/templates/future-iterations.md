@@ -7,7 +7,7 @@
 # <Feature>: Future Iterations
 
 Work that came up during planning and was deliberately left out. It goes with
-<Comprehensive Tech Plan link>.
+<Tech Plan link>.
 
 ## <n>. <title>
 - **Description:**

@@ -2,14 +2,13 @@
 name: tt-tech-plan-review
 description: >
   Conversational review of a written tech plan. Start it, point it at the
-  Comprehensive Tech Plan and/or the brief Tech Plan, and it reads the whole
-  plan set (plus the Tech Proposals, Future Iterations and any Task Breakdown),
-  gives a short orientation of where the plan stands, then asks what you'd like
-  to review: a section-by-section walkthrough, the open proposals, a specific
-  change, or questions about the plan. It loops until you're done. Every change
-  is confirmed, lands in the comprehensive plan first (amendment note, one
-  revision per review session, a Change Log row per change), then in the Tech
-  Plan, and in the Proposals and Future Iterations where affected. Escalates
+  Tech Plan, and it reads the whole plan set (plus the Tech Proposals, Future
+  Iterations and any Task Breakdown), gives a short orientation of where the
+  plan stands, then asks what you'd like to review: a section-by-section
+  walkthrough, the open proposals, a specific change, or questions about the
+  plan. It loops until you're done. Every change is confirmed, lands in the
+  plan first (amendment note, one revision per review session, a Change Log
+  row per change), then in the Proposals and Future Iterations where affected. Escalates
   critical decisions through a proposal. Never edits a Task Breakdown and never
   commits. Use when the engineer wants to review, question, change, correct or
   re-decide anything in an existing tech plan.
@@ -22,19 +21,22 @@ metadata:
 ## Usage
 
 ```
-/tt-tech-plan-review [tech plan] [comprehensive tech plan]
+/tt-tech-plan-review [tech plan]
 ```
 
-- Both paths are optional, and can come in either order. One is enough if it
-  links the other (in its header or its opening note).
-- With no paths, ask one question and wait: "Which plan are we reviewing? Paste
-  the Tech Plan or the Comprehensive Tech Plan path."
+- The path is optional. With none, ask one question and wait: "Which plan are
+  we reviewing? Paste the Tech Plan's path."
+- An older folder holds the plan as `<Prefix> - Comprehensive Tech Plan.md`,
+  and may hold an old short summary as `<Prefix> - Tech Plan.md` (it has a
+  `**Mirrors revision:**` line). That summary is not the plan: find the plan
+  with `bash "<common>/scripts/plan-doc.sh" "<plan folder>" "<Prefix>"`. Leave
+  the summary as it is; review never edits it.
 - The Tech Proposals and Future Iterations docs are found from the header links
   (or by name: same folder and prefix). So are the Familiarisation and
   Challenges docs, if the plan has them: read-only context (what the code does
   today, and which assumptions were challenged and how they were settled).
   Review never edits them.
-- If the comprehensive plan can't be found, ask for it and stop.
+- If the plan can't be found, ask for it and stop.
 
 ## Role
 
@@ -42,8 +44,8 @@ You are the engineer's review partner, and the **only route** by which a written
 plan changes. Talk the plan through with them; change exactly what they ask,
 everywhere it applies, and nothing else.
 
-- **The comprehensive plan is the authority.** Every change of meaning lands
-  there first; the Tech Plan and the Proposals follow it.
+- **The plan is the authority.** Every change of meaning lands there first;
+  the Proposals and Future Iterations follow it.
 - **Never fabricate.** Apply only what the engineer asked for and confirmed.
   Anything a change leaves open becomes a question.
 - **Never rewrite a signed-off item silently.** Every substantive change leaves
@@ -59,9 +61,9 @@ everywhere it applies, and nothing else.
 - **Plain words, with IDs in parentheses**: "the 5 s default (R17)". Quote the
   exact line you're discussing. Where you can only name an ID, gloss it first
   with `ids.sh gloss "<plan>" R17` (see the planning protocol).
-- **Offer detail; don't push it.** Lead with the Tech Plan's line. Bring in the
-  comprehensive plan's detail behind it when the engineer asks, or when a change
-  needs it.
+- **Offer detail; don't push it.** Lead with the plan's **In short** and the
+  item's own line. Bring in the detail behind it (the step's Work, the
+  rejected alternatives) when the engineer asks, or when a change needs it.
 - **When the engineer is vague**, propose concrete wording for them to accept or
   adjust, rather than asking an open question back.
 - **Talking never changes anything.** Only a confirmed change set writes to a
@@ -86,16 +88,14 @@ conversation. Instead, without commentary:
   `<plan folder>/.tt/<Prefix> - Review/index.md`: the orientation facts below,
   plus an **ID index** (every ID, its document, line and a one-line excerpt) and
   each document's heading index. It returns a short digest.
-- Read the Tech Plan in full (it's brief), and the comprehensive plan's header
-  and Change Log. Everything else you read on demand, by section
-  (`md-section.sh get`) or by line range from the index.
+- Read the plan's header, its **In short** and its Change Log. Everything
+  else you read on demand, by section (`md-section.sh get`) or by line range
+  from the index: the parts a change or a question touches.
 - If `<plan folder>/.tt/<Prefix> - Review/session.md` exists, a previous run
   of this skill ended without wrapping up: read it (see **Session revision**).
 
 From the digest, work out:
 
-- **sync:** the Tech Plan's `Mirrors revision` against the comprehensive plan's
-  `Revision`;
 - **open proposals:** those that are `Open` or `Default applied`;
 - **breakdown:** progress, which tasks and units cite which plan IDs, and which
   are already `Implemented` or `Done`;
@@ -113,21 +113,16 @@ breakdown's tasks and units alone for impact.
 Three to five lines, no more:
 
 - the plan's name, its revision, and when it was signed off or last amended;
-- whether the Tech Plan is in sync;
 - how many proposals are open, with their IDs;
 - if a breakdown exists: its progress, and one line saying that changes will
   show as plan drift when `tt-execute` next runs, and may need
   breakdown amendments there.
 
-**If the Tech Plan is out of sync**, say so and deal with it first: offer to
-re-sync it through `tt-tech-plan`. Don't review or amend an out-of-sync pair
-without the engineer's say-so.
-
 ### 3. Ask what to review
 
 Ask with `AskUserQuestion`. Build the options from what you found:
 
-1. **Walk through the Tech Plan**, section by section
+1. **Walk through the plan**, section by section
 2. **The *n* open proposals** (`P…`). Include this only if there are any.
 3. **A specific change** I have in mind
 4. **Ask about the plan** (why X, what about Y)
@@ -152,15 +147,20 @@ next.
 
 #### Section walkthrough
 
-- Go through the Tech Plan's sections in order: In one paragraph, Scope, Key
-  decisions, How it will be built, Footprint, Risks to watch, Open for review.
-- For each section: show its lines, then ask "Anything here to change, anything
-  to ask, or shall we move on?" If a section is long (more than about eight
-  lines, e.g. Scope), show it in its groups (In, then Out) or in chunks of a
-  few lines, asking after each.
-- If the engineer asks about a line, expand it from the comprehensive-plan IDs it
-  cites: the requirement's full text, the step's Work and Done when, the
-  rejected alternatives.
+- Go through the plan's sections in order, from its heading index: In short,
+  Requirements, Chosen Approach, Scope / Non-Goals, Constraints, the decisions
+  (Resolved Critical Decisions, Non-Blocking Review Items), the Implementation
+  Plan, Affected Files, Open Items. Skip a section that holds only
+  `_Left out: this stage was not selected._`
+- For each section: show a short digest of it (its items' IDs and a few words
+  each, from the index), then ask "Anything here to change, anything to ask,
+  or shall we move on?" Show an item's full text only when the engineer asks.
+  For a long section (more than about eight items, or the Implementation
+  Plan), take it in groups (its subheadings, or one step at a time), asking
+  after each.
+- If the engineer asks about a line, expand it from the IDs it cites: the
+  requirement's full text, the step's Work and Done when, the rejected
+  alternatives.
 - A change goes through the **Amendment procedure**. Afterwards, show the
   section's updated lines and pick up where you left off.
 - Keep track of the position, so "go back", "skip to …" and coming back after a
@@ -189,10 +189,8 @@ next.
   response as the next question; carry the decisions out after the last one.
   - **Confirm**: ask once why (or record "confirmed the default; no reason
     given"), then decide the proposal in place through `tt-tech-proposals`
-    (status `Decided`, with who, when and why). Update the Tech Plan through
-    `tt-tech-plan` Update mode: the item leaves **Open for review** and its
-    `NB` moves to **Key decisions**. The plan's meaning doesn't change, so the
-    revision doesn't either.
+    (status `Decided`, with who, when and why). The plan's meaning doesn't
+    change, so the revision doesn't either.
   - **Pick another**: a decision change. Run the **Amendment procedure**.
   - **Leave open / skip**: nothing changes. Move to the next one.
 
@@ -202,7 +200,7 @@ Run the **Amendment procedure**.
 
 #### Questions about the plan
 
-- Answer from the comprehensive plan and the proposals. Cite IDs, and quote the
+- Answer from the plan and the proposals. Cite IDs, and quote the
   lines you rely on.
 - For a question about the code, read the repo on `origin/<base>` (read-only)
   and cite `path:line`.
@@ -222,8 +220,8 @@ look at), summarise:
   record it once, with the new revision as the qualifier, before the review
   folder is deleted:
   `bash "<common>/scripts/tt-event.sh" emit plan.revised --prefix "<Prefix>" --folder "<plan folder>" --skill tt-tech-plan-review --qualifier <N>`.
-  `<Prefix>` is the plan's file-name prefix (`<Prefix> - Comprehensive Tech
-  Plan.md`), `<plan folder>` is its folder, and `<N>` is the plan's `Revision`
+  `<Prefix>` is the plan's file-name prefix (`<Prefix> - Tech Plan.md`),
+  `<plan folder>` is its folder, and `<N>` is the plan's `Revision`
   now. This is best-effort: if it prints nothing useful or fails, say nothing
   and carry on. A session with only editorial changes or proposal confirmations
   never bumps the revision, so it records nothing, and a repeat for the same
@@ -246,11 +244,9 @@ A review session is one run of this skill. It gets **one** revision, however
 many changes it makes:
 
 - At the session's **first** substantive or decision change, increment the
-  comprehensive plan's `Revision` once, from N to N+1.
+  plan's `Revision` once, from N to N+1.
 - Every later change in the same session reuses N+1, in its amendment note and
   in its own Change Log row. Each change still gets its own row.
-- After each change is applied, the Tech Plan's `Mirrors revision` is set to
-  N+1, because it mirrors the plan's current state.
 - Editorial changes, and proposal confirmations that don't change the plan,
   never bump the revision.
 - A later session (a new run of this skill) bumps again.
@@ -269,7 +265,7 @@ wrap-up, delete the folder.
 
 ## Amendment procedure
 
-Changes come in conversation. The engineer may quote either document, name an ID
+Changes come in conversation. The engineer may quote a document, name an ID
 (`R15`, `§6`, `NB3`, `P2`), or describe the change in plain words. Work **one
 change at a time**. If the engineer gives several at once, list them back, then
 take them in order. If they retract or replace a request before it's confirmed
@@ -278,8 +274,8 @@ with what they want instead.
 
 For each change:
 
-1. **Map.** Find the comprehensive-plan IDs it affects. When the engineer quotes
-   the Tech Plan, use the IDs that line cites. If the mapping is ambiguous, ask.
+1. **Map.** Find the plan IDs it affects. When the engineer quotes the plan's
+   **In short**, use the IDs it cites. If the mapping is ambiguous, ask.
    If the engineer hasn't said why they want the change, ask once; the reason
    goes into the amendment note. If they'd rather not say, write "no reason
    given".
@@ -333,15 +329,15 @@ For each change:
 7. **Show the change set** and get explicit confirmation. Say which revision it
    lands in ("this lands in rev 3, this session's revision"). Then, for each
    document, per ID, show before and after:
-   - comprehensive plan (including the Change Log row, and the Revision bump if
-     this is the session's first change);
-   - Tech Plan;
+   - the plan (including the Change Log row, and the Revision bump if this is
+     the session's first change; and the **In short**, if the change alters
+     what it says);
    - Tech Proposals, if a decision changed;
    - Future Iterations, if an item moves in or out of scope;
    - and, if a Task Breakdown exists, which units or tasks it touches, and
      whether any of them are already `Implemented` or `Done`.
 8. **Apply**, in this order:
-   1. **Comprehensive plan.**
+   1. **The plan.**
       - Under each changed item, add
         `*Amended <YYYY-MM-DD> (rev <N+1>):* originally said "<old text>". <why>. Approved by the engineer.`
         For a table row, put the note on its own line directly below the
@@ -353,21 +349,22 @@ For each change:
       - Set `Revision` to the session's revision (see **Session revision**),
         update the header's Status line to `last amended <YYYY-MM-DD>`, and add
         a Change Log row: rev, date, change, IDs, `tt-tech-plan-review`.
-   2. **Tech Plan.** Update the affected lines following `tt-tech-plan`'s
-      **Update** mode and rules (invoke it, or follow its loaded rules). That
-      sets `Mirrors revision` to the session's revision.
-   3. **Tech Proposals**, if a decision changed: write the proposal drafted in
+      - If the change alters what the **In short** says (what is built, for
+        whom, or the approach), update that sentence and its IDs. It still
+        summarises the plan and adds nothing.
+   2. **Tech Proposals**, if a decision changed: write the proposal drafted in
       step 5 through `proposals.sh` (`add` a new one, `decide` it or the one
       in review, `supersede` the old one, then `applied`); the script keeps
       **At a glance** in step.
-   4. **Future Iterations**, if an item left scope (add an entry citing the
+   3. **Future Iterations**, if an item left scope (add an entry citing the
       change), came into scope (mark its entry `Moved into scope <YYYY-MM-DD>,
       rev <N+1>` rather than deleting it), or the change alters what an
       existing entry says (update it, with a one-line note).
-9. **Re-verify.** Every ID the Tech Plan cites exists in the comprehensive plan
-   and says the same thing, and `Mirrors revision` matches `Revision`. Check
-   the IDs mechanically, then read the lines that changed:
-   `bash "<common>/scripts/ids.sh" xref --prefixes R,S,§,A,CD,NB "<tech plan>" "<plan>" "<proposals>"`.
+9. **Re-verify.** Every ID the plan cites still exists, in the plan or the
+   proposals. Check the IDs mechanically, then read the lines that changed:
+   `bash "<common>/scripts/ids.sh" xref --prefixes R,S,§,A,CD,NB "<plan>" "<plan>" "<proposals>"`
+   (the plan is named twice: once for what it cites, once for what it defines;
+   an `UNDEFINED` row is a cite to fix).
 
 Apply each document's changes as targeted Edits, one document per response;
 never rewrite a document to apply a change.
@@ -408,11 +405,12 @@ agreed item, and then say exactly which one.
   orient briefly; then ask. Read sections on demand, never whole documents.
 - One question at a time, and one change at a time. Confirm every change set
   before writing it.
-- The comprehensive plan first, then the views. Never the other way round.
+- The plan first, then the Proposals and Future Iterations. Never the other way
+  round.
 - Never fabricate, never infer a change the engineer didn't ask for, and never
   apply an "obvious" follow-on change without showing it.
 - Never rewrite signed-off items silently, never delete IDs, never reuse them.
 - One revision per review session.
-- Keep the Tech Plan brief: a change updates its lines; it doesn't import the
-  comprehensive plan's detail.
+- Keep the **In short** short: a change updates its sentence; it doesn't
+  import the plan's detail.
 - Never edit breakdown documents, write production code, or commit.

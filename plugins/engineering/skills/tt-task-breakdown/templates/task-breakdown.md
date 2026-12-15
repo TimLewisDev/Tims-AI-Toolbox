@@ -11,8 +11,8 @@ marker is stripped when the document is built.
 
 # <Feature>: Task Breakdown
 
-- **Comprehensive tech plan:** <link> (plan read: revision <N>, <YYYY-MM-DD>)
-- **Also:** Future Iterations <link> · Tech Plan (summary) <link> · Tech Proposals <link>
+- **Tech plan:** <link> (plan read: revision <N>, <YYYY-MM-DD>)
+- **Also:** Future Iterations <link> · Tech Proposals <link>
 - **Task Status (resume here):** <link>
 - **Repo:** `<absolute path>` · base `<branch>` · working branch `<branch, or "created in T00">`
 - **Plan verified against:** `<base>` @ `<short sha>` on <YYYY-MM-DD>

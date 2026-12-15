@@ -5,6 +5,7 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/plan-doc.sh"
 
 usage() {
 	cat >&2 <<'EOF'
@@ -12,7 +13,8 @@ usage: brief-log.sh <folder> <prefix> --from plan|ticket [--text <file>]
        brief-log.sh mini-plan <focus log> <out file>
 
 Writes <folder>/.tt/<prefix> - Familiarisation/focus-log.md.
-  plan    reads "<prefix> - Comprehensive Tech Plan.md" (must not be a draft)
+  plan    reads "<prefix> - Tech Plan.md", or the older "<prefix> - Comprehensive
+          Tech Plan.md" (plan-doc.sh finds it; it must not be a draft)
   ticket  reads "<prefix> - Ticket.md", or the file named by --text when
           there is no such ticket (--text is allowed only with ticket)
 An existing log is copied aside with keep-earlier.sh first.
@@ -129,11 +131,13 @@ cut_to() { local s=$1 n=$2; printf '%s' "${s:0:$n}"; }
 
 # ---- the source ------------------------------------------------------------
 if [ "$from" = plan ]; then
-	src="$folder/$prefix - Comprehensive Tech Plan.md"
-	[ -f "$src" ] || { echo "brief-log.sh: no plan: $src" >&2; exit 1; }
+	plan_doc "$folder" "$prefix"; src=$REPLY
+	[ -n "$src" ] || { echo "brief-log.sh: no plan: $folder/$prefix - Tech Plan.md" >&2; exit 1; }
 	st=$(tr -d '\r' <"$src" | head -30 | grep -m1 'Status:' || true)
 	case "$st" in *Draft*) echo "brief-log.sh: the plan is not signed off" >&2; exit 1 ;; esac
-	source_word="the plan"; suffix=" - Comprehensive Tech Plan"; titlesuffix=": Comprehensive Tech Plan"
+	source_word="the plan"
+	case $src in *" - Comprehensive Tech Plan.md") suffix=" - Comprehensive Tech Plan"; titlesuffix=": Comprehensive Tech Plan" ;;
+	*) suffix=" - Tech Plan"; titlesuffix=": Tech Plan" ;; esac
 else
 	src="$folder/$prefix - Ticket.md"
 	if [ ! -f "$src" ]; then

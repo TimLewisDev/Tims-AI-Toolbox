@@ -1,6 +1,6 @@
 # Brief: audit a Tech Proposals doc against its plan
 
-You check that the Tech Proposals doc and the Comprehensive Tech Plan agree.
+You check that the Tech Proposals doc and the Tech Plan agree.
 Read-only. Proposals docs get long: never read one in full.
 
 **You are given:** the plan path, the proposals doc path, and `<common>`.

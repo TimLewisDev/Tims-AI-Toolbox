@@ -45,7 +45,7 @@ Support files for the `tt-*` skills. Nothing here runs on its own.
   executors, amendments and Critical Decisions shared by `tt-task-breakdown`
   (which writes the breakdown) and `tt-execute` (which works through it).
 - [`templates/`](templates/): templates shared by more than one skill
-  (`comprehensive-plan.md`, created by whichever stage runs Setup;
+  (`tech-plan.md`, the plan, created by whichever stage runs Setup;
   `critical-decision.md`, how the breakdown skills present a decision).
 - [`scripts/`](scripts/): POSIX bash plus git helpers. Run them as
   `bash "<this folder>/scripts/<name>.sh" …`. Each one prints usage with `-h`.
@@ -82,6 +82,7 @@ Support files for the `tt-*` skills. Nothing here runs on its own.
 | `card-scaffold.sh` | Pre-write a unit's block and cards from the skeleton, plan and glossary, with `<!-- fill: -->` markers for the rest |
 | `coverage.sh` | The mechanical coverage audit of a breakdown's parts; writes the Coverage section |
 | `status-init.sh` | Create a Task Status from a finished breakdown |
+| `plan-doc.sh` | Print a feature's plan: `<Prefix> - Tech Plan.md`, or an older folder's `<Prefix> - Comprehensive Tech Plan.md` (never the old short summary); the other scripts source it |
 | `workflow-state.sh` | Work out where the tt documents in a folder stand and which skill comes next (used by `tt-workflow` and `tt-guide`) |
 | `tatty.sh` | Draw Tatty with a quip from `quips.txt`, or with `celebrate` the party Tatty with a line from `celebrate-quips.txt` for a finished feature (used by `tt-guide`, `tt-workflow` and `tt-execute`) |
 | `lite-index.sh` | Write a Lite Brief's Work Units and Task Map tables from its unit blocks and cards |

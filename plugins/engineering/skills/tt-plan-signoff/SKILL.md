@@ -4,11 +4,11 @@ description: >
   Final stage of tt-adversarial-plan: the termination gate and the hand-off.
   Once every planning stage and the whole-plan challenge are closed, it
   presents the full Consensus Ledger for the engineer's explicit sign-off
-  ("looks fine" doesn't count), then completes the Comprehensive Tech Plan one
-  part per response (full implementation steps, Affected Files, Open Items),
-  audits the plan and the Tech Proposals with subagents, marks the plan signed
-  off at Revision 1, and has subagents write the brief Tech Plan and the
-  Future Iterations doc. Normally run by tt-adversarial-plan; can be run on
+  ("looks fine" doesn't count), then completes the Tech Plan one part per
+  response (full implementation steps, Affected Files, Open Items), audits the
+  plan and the Tech Proposals with subagents, marks the plan signed off at
+  Revision 1, writes the plan's In short paragraph, and has a subagent write
+  the Future Iterations doc. Normally run by tt-adversarial-plan; can be run on
   its own to finish, or resume finishing, a plan whose stages are closed.
 metadata:
   version: "1.0"
@@ -82,8 +82,8 @@ protocol's Contradiction handling), then return to the gate.
 
 On explicit confirmation, follow `<skill>/handoff.md`: write the full
 implementation steps one per response, audit the plan and proposals with
-subagents, mark the plan signed off at `Revision 1`, have subagents write the
-Tech Plan and Future Iterations in parallel, and hand off. Set Sign-off
+subagents, mark the plan signed off at `Revision 1`, write the plan's
+**In short** paragraph while a subagent writes Future Iterations, and hand off. Set Sign-off
 `Closed` before the Stages table is deleted (step 4 of `handoff.md`).
 
 ### Plan content rules

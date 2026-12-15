@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# skeleton-check.sh: check a breakdown skeleton against its Comprehensive Tech
-# Plan before the engineer reviews it: every step sliced, every task in one
+# skeleton-check.sh: check a breakdown skeleton against its Tech Plan
+# before the engineer reviews it: every step sliced, every task in one
 # unit, units consecutive, every "Done when" item placed once, files inside
 # the plan's Affected Files.
 set -eu

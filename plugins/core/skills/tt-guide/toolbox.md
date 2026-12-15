@@ -26,9 +26,8 @@ design, qa and engineering skills need it to run.
 | [`tt-scope`](../../../engineering/skills/tt-scope/SKILL.md) | Planning stage 2: what the feature is and isn't, and the hard constraints. |
 | [`tt-approach`](../../../engineering/skills/tt-approach/SKILL.md) | Planning stage 3: weighs candidate approaches against the repo and records the choice. |
 | [`tt-technical-design`](../../../engineering/skills/tt-technical-design/SKILL.md) | Planning stage 4: verifies repo facts, resolves critical decisions, outlines the steps. |
-| [`tt-plan-signoff`](../../../engineering/skills/tt-plan-signoff/SKILL.md) | Final stage: your sign-off, then the finished plan, Tech Plan and Future Iterations. |
+| [`tt-plan-signoff`](../../../engineering/skills/tt-plan-signoff/SKILL.md) | Final stage: your sign-off, then the finished plan (with its short **In short** summary) and Future Iterations. |
 | [`tt-tech-proposals`](../../../engineering/skills/tt-tech-proposals/SKILL.md) | Lays out each decision's options side by side for review, and records what was chosen. |
-| [`tt-tech-plan`](../../../engineering/skills/tt-tech-plan/SKILL.md) | Writes a short, five-minute summary of the plan for reviewers. |
 | [`tt-tech-plan-review`](../../../engineering/skills/tt-tech-plan-review/SKILL.md) | Talks a written plan through with you, answers questions, and makes the changes you confirm. |
 | [`tt-task-breakdown`](../../../engineering/skills/tt-task-breakdown/SKILL.md) | Splits the plan into small tasks grouped into work units. |
 | [`tt-execute`](../../../engineering/skills/tt-execute/SKILL.md) | Works through the breakdown one unit at a time: hands each task to a coder, then validates the unit with you. |
@@ -60,15 +59,14 @@ tt-familiarisation-doc ──► Familiarisation
   ▼                                        ▼
 tt-adversarial-plan (orchestrator), one stage at a time:
   ├─ tt-requirements       ┐ each writes into the draft
-  ├─ tt-scope              │ Comprehensive Tech Plan, with
+  ├─ tt-scope              │ Tech Plan, with
   ├─ tt-approach           │ decisions via tt-tech-proposals ──► Tech Proposals
   ├─ tt-technical-design   ┘
   │    after every stage (and the whole plan): an adversary subagent ──► Challenges
   │    then a break point: carry on, or resume in a fresh session
   └─ tt-plan-signoff, on your sign-off, writes:
-       ├─► Comprehensive Tech Plan   (the authority)
-       ├─► Future Iterations         (only if work was left out)
-       └─► tt-tech-plan ──────────► Tech Plan (brief summary for review)
+       ├─► Tech Plan                 (the authority, opening with In short)
+       └─► Future Iterations         (only if work was left out)
   │
   ▼
 You review the Tech Plan and Proposals
@@ -106,8 +104,9 @@ In order:
    challenge. You can stop after any stage and resume later in a fresh
    session. Planning only finishes when you explicitly sign off the whole
    ledger.
-3. **Review.** Read the Tech Plan and Tech Proposals. Run
-   `tt-tech-plan-review` to walk through the plan, ask about it, or change it.
+3. **Review.** Read the Tech Plan (its **In short** first) and the Tech
+   Proposals. Run `tt-tech-plan-review` to walk through the plan, ask about
+   it, or change it.
 4. **Break down.** `tt-task-breakdown` checks the plan against the repo,
    proposes tasks and work units, and writes them once you approve.
 5. **Build and validate, one unit at a time.** Continue mode picks up from the
@@ -185,8 +184,8 @@ change of more than about six tasks.
 | plan a feature from an idea, exploration, spec or ticket | `/tt-adversarial-plan [description, familiarisation doc, spec or ticket]` |
 | carry on planning (next stage, or the pending challenge) | `/tt-adversarial-plan resume <draft plan>` |
 | work on one planning stage in its own session | `/tt-requirements`, `/tt-scope`, `/tt-approach`, `/tt-technical-design` or `/tt-plan-signoff` `<draft plan>` |
-| review, question or change a written plan | `/tt-tech-plan-review [tech plan] [comprehensive tech plan]` |
-| break a signed-off plan into tasks | `/tt-task-breakdown <comprehensive tech plan>` |
+| review, question or change a written plan | `/tt-tech-plan-review [tech plan]` |
+| break a signed-off plan into tasks | `/tt-task-breakdown <tech plan>` |
 | carry on building | `/tt-execute <task status doc>` |
 | see where things stand | `/tt-task-status <task status doc>` |
 | implement a small plan or ticket without a breakdown | `/tt-coder <plan, spec or ticket>` |
@@ -194,8 +193,7 @@ change of more than about six tasks.
 | write up a debugging session | `/tt-debug-doc [debug log]` |
 | plan a small change or a bug fix | `/tt-lite-brief <focus log or debug log>` |
 | build a Lite Brief | `/tt-execute-lite <lite brief>` |
-| rebuild the brief Tech Plan | `/tt-tech-plan <comprehensive tech plan>` |
-| tidy a proposals doc, or create one for an existing plan | `/tt-tech-proposals <proposals doc or comprehensive tech plan>` |
+| tidy a proposals doc, or create one for an existing plan | `/tt-tech-proposals <proposals doc or tech plan>` |
 | review a git branch | `/tt-branch-review [branch] [against <base>]` |
 | write user stories from a design document, or review the proposed ones | `/tt-user-stories <design doc> [stories doc]` or `/tt-user-stories resume <stories doc>` |
 | find what a design document is missing | `/tt-design-review <design doc>` or `/tt-design-review resume <review doc> <design doc>` |
@@ -267,10 +265,9 @@ elsewhere.
 | Document | File name | Written by | What it's for |
 |---|---|---|---|
 | Familiarisation | `<Prefix> - Familiarisation.md` | `tt-familiarisation-doc` | How the part of the code you care about works today, with open questions. Description only; where planning starts. |
-| Comprehensive Tech Plan | `<Prefix> - Comprehensive Tech Plan.md` | the planning stages, run by `tt-adversarial-plan`; changed only through `tt-tech-plan-review` once signed off | The authority: requirements, approach, scope, constraints, decisions, verified repo facts and step-by-step design. While it's a draft, its **Stages** table records where planning is. |
+| Tech Plan | `<Prefix> - Tech Plan.md` (in an older folder, `<Prefix> - Comprehensive Tech Plan.md`) | the planning stages, run by `tt-adversarial-plan`; changed only through `tt-tech-plan-review` once signed off | The authority: requirements, approach, scope, constraints, decisions, verified repo facts and step-by-step design. Its **In short** paragraph, written at sign-off, is the summary for reviewers. While it's a draft, its **Stages** table records where planning is. |
 | Tech Proposals | `<Prefix> - Tech Proposals.md` | `tt-tech-proposals` | Each decision's options, the recommendation, and the outcome. |
 | Challenges | `<Prefix> - Challenges.md` | `tt-adversarial-plan` | What each stage's adversary attacked, the evidence, and how you settled it. |
-| Tech Plan | `<Prefix> - Tech Plan.md` | `tt-tech-plan` | A brief view of the comprehensive plan. Adds nothing of its own. |
 | Future Iterations | `<Prefix> - Future Iterations.md` | `tt-plan-signoff` | Work that came up and was deliberately left out. |
 | Task Breakdown | `<Prefix> - Task Breakdown.md` | `tt-task-breakdown` | Task cards and work units, each with an *In plain English* summary for non-technical readers. |
 | Task Status | `<Prefix> - Task Status.md` | `tt-task-status` | Progress, logs, decisions and validation results. A new session reads this first. |
@@ -284,25 +281,24 @@ elsewhere.
 Everything agreed in planning gets a stable ID that is never renumbered or
 reused: `R` requirements, `A` approach, `S` scope and non-goals, `C`
 constraints, `CD` blocking decisions, `NB` non-blocking review items, `P`
-proposals, `CH` challenges, `§N` plan steps. Every line of the Tech Plan cites
-the IDs it summarises.
+proposals, `CH` challenges, `§N` plan steps. The plan's **In short** paragraph
+ends with the IDs it covers.
 
 A bare `R12` means nothing without the plan open, so the skills say what an ID
 means. In chat, the first mention in a message reads `R12 (settings are kept
 between runs)`, with the words taken from the plan by `ids.sh gloss`, never from
-memory. In the Challenges, Tech Proposals and Tech Plan documents, `ids.sh
-linkify` turns the cites into links. The `R`, `A`, `S` and `C` bullets of the
+memory. In the Challenges and Tech Proposals documents, `ids.sh linkify` turns
+the cites into links. The `R`, `A`, `S` and `C` bullets of the
 plan end in a block id (`^r12`), in a vault or not, so a link lands on the
 bullet; `ids.sh anchor --fix` adds them to a plan written before they existed.
 Every ID is defined once, in the document that owns it, and `ids.sh index
 "<folder>"` lists them all with their document and line, for any tool that
 wants to look one up.
 
-The comprehensive plan has a `Revision` and a Change Log. Each review session
-that changes its meaning bumps the revision once, and every change leaves an
-amendment note quoting the old text. The Tech Plan records the revision it
-mirrors, and the breakdown records the revision it was built from, so later
-plan changes show up as drift.
+The plan has a `Revision` and a Change Log. Each review session that changes
+its meaning bumps the revision once, and every change leaves an amendment note
+quoting the old text. The breakdown records the revision it was built from, so
+later plan changes show up as drift.
 
 ### Tasks, work units and who does what
 
@@ -339,7 +335,7 @@ sections of a `SKILL.md` their brief needs):
 - **Reading, verifying and mechanical writing run in subagents**, up to four at
   a time, mostly on Sonnet: repo research while you're being interviewed,
   checking every reference a plan cites, writing task cards from a skeleton
-  you've approved, audits, and rendering the Tech Plan. Questions, decisions
+  you've approved, audits, and writing Future Iterations. Questions, decisions
   and design writing always stay in the main conversation.
 - **The adversary is a subagent too**, on the strongest model by default because it weighs
   reasoning. It gets only the documents and the code, never the conversation,
@@ -557,7 +553,7 @@ challenge each one, and only finishes on your explicit sign-off.
 - **Break points:** after each stage it summarises, gives the resume command,
   and asks whether to carry on or stop. The draft plan's Stages table is the
   handover.
-- **The Ledger is on disk:** the Comprehensive Tech Plan exists from Setup
+- **The Ledger is on disk:** the Tech Plan exists from Setup
   with Status `Draft`, and fills in as items are agreed. Chat shows only what
   changed. Other skills refuse to work from a `Draft` plan.
 - **Key rules:** one question at a time; a contradiction stops progress until
@@ -581,7 +577,7 @@ stage still gets challenged.
 | [`tt-scope`](../../../engineering/skills/tt-scope/SKILL.md) | `S`, `C`: what it is and isn't; hard constraints | Seeds non-goals from what the exploration left out, and constraints from the repo's rules; records excluded work for Future Iterations. |
 | [`tt-approach`](../../../engineering/skills/tt-approach/SKILL.md) | `A`, Rejected Alternatives | At least two candidates, each researched against the repo by a subagent; the choice is a proposal you decide. |
 | [`tt-technical-design`](../../../engineering/skills/tt-technical-design/SKILL.md) | Repo Facts, `CD`, `NB`, step outline | Verifies every claim at the pinned commit; hunts critical decisions; outlines the steps in dependency order. |
-| [`tt-plan-signoff`](../../../engineering/skills/tt-plan-signoff/SKILL.md) | sign-off, finished plan set | The termination gate, then the full steps, audits, Revision 1, Tech Plan and Future Iterations. |
+| [`tt-plan-signoff`](../../../engineering/skills/tt-plan-signoff/SKILL.md) | sign-off, finished plan set | The termination gate, then the full steps, audits, the In short paragraph, Revision 1 and Future Iterations. |
 
 ### [`tt-tech-proposals`](../../../engineering/skills/tt-tech-proposals/SKILL.md): present decisions
 
@@ -600,35 +596,19 @@ headings, the recommendation, and the decision.
 - **Won't:** invent options, benefits or risks; change plan content (it
   reports mismatches to `tt-tech-plan-review`).
 
-### [`tt-tech-plan`](../../../engineering/skills/tt-tech-plan/SKILL.md): summarise the plan
-
-A renderer, not a planner: it turns the comprehensive plan into a five-minute
-read (about 60–120 lines, no code blocks).
-
-- **Run it:** `/tt-tech-plan <comprehensive tech plan>`. Usually called by
-  other skills.
-- **Modes:** *Write* (new), *Regenerate* (full rewrite), *Update* (only the
-  lines citing changed IDs).
-- **Key rules:** every line cites its IDs; records `Mirrors revision`; anything
-  missing from the plan is reported, not patched into the summary.
-- **Won't:** add, infer or reinterpret anything. Given a spec or ticket, it
-  points you to `tt-adversarial-plan`.
-
 ### [`tt-tech-plan-review`](../../../engineering/skills/tt-tech-plan-review/SKILL.md): review and change a plan
 
 A conversational review partner, and the only way a written plan changes.
 
-- **Run it:** `/tt-tech-plan-review [tech plan] [comprehensive tech plan]`.
-  Either order works; one path is enough if it links the other; with none, it
-  asks.
+- **Run it:** `/tt-tech-plan-review [tech plan]`. With no path, it asks.
 - **How a session goes:** it reads the whole plan set (and any breakdown,
-  read-only), then gives a short orientation: revision, whether the Tech Plan
-  is in sync, open proposals and breakdown progress. Then it asks what you'd
+  read-only), then gives a short orientation: revision, open proposals and
+  breakdown progress. Then it asks what you'd
   like: a section-by-section walkthrough, the open proposals, a specific
   change, or questions. It loops until you say you're done, then summarises.
 - **Changes:** one at a time. It shows the impact and a before/after for every
-  affected document, and writes only after you confirm. The comprehensive plan
-  changes first, then the Tech Plan, Proposals and Future Iterations.
+  affected document, and writes only after you confirm. The plan changes
+  first, then the Proposals and Future Iterations.
 - **Key rules:** one revision per session however many changes it makes;
   confirming a `Default applied` proposal records the decision without a new
   revision; switching a decision's option goes through a proposal.
@@ -640,7 +620,7 @@ A conversational review partner, and the only way a written plan changes.
 Turns the plan into tasks and work units. It slices the design but never
 changes it.
 
-- **Run it:** `/tt-task-breakdown <comprehensive tech plan>`.
+- **Run it:** `/tt-task-breakdown <tech plan>`.
 - **What it does:** verifies every path and symbol the plan cites on its base
   branch (a script, then batched subagents); drafts a skeleton (units, tasks,
   files, where each "Done when" check lands and who checks it), checks it with

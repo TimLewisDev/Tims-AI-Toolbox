@@ -36,6 +36,7 @@ EOF
 }
 
 here=$(readlink -f "$(dirname "$0")" 2>/dev/null) || here=$(cd -P "$(dirname "$0")" && pwd -P)
+. "$here/plan-doc.sh"
 home=${TT_EVENTS_HOME:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/tt-events}
 log=${TT_EVENTS_LOG:-$home/events.jsonl}
 
@@ -140,14 +141,15 @@ units_done() {
 # reconcile_one <folder> <prefix>
 reconcile_one() {
 	local dir=$1 p=$2 e k
-	local plan="$dir/$p - Comprehensive Tech Plan.md" st="$dir/$p - Task Status.md"
+	local plan st="$dir/$p - Task Status.md"
 	local fam="$dir/$p - Familiarisation.md" log_="$dir/.tt/$p - Familiarisation/focus-log.md"
 	local lb="$dir/$p - Lite Brief.md" dlog="$dir/.tt/$p - Debug/debug-log.md" drep="$dir/$p - Debug Report.md"
 	em() { do_emit "$1" "$p" "$dir" "" "${2:-}" reconcile reconcile; }
+	plan_doc "$dir" "$p"; plan=$REPLY
 
 	if [ -f "$fam" ] || { [ -f "$log_" ] && grep -q '^- \*\*Status:\*\* *Focus confirmed' "$log_"; }; then em explore.focus_confirmed; fi
 	[ -f "$fam" ] && em explore.documented
-	if [ -f "$plan" ]; then
+	if [ -n "$plan" ]; then
 		if field "$plan" 'Status:' | grep -q Draft; then
 			stages_closed "$plan" | while IFS= read -r e; do em "$e"; done
 		else

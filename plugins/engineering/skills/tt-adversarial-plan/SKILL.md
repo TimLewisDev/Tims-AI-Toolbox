@@ -2,7 +2,7 @@
 name: tt-adversarial-plan
 description: >
   Orchestrate adversarial planning from an idea, exploration, spec, ticket or
-  brief into a Comprehensive Tech Plan, the single authority for
+  brief into a Tech Plan, the single authority for
   tt-task-breakdown. Use to align on a feature or request a tech plan, tech
   design or implementation plan before coding. Runs stage skills in order,
   each with an on-disk handover: optional familiarisation (tt-familiarise,
@@ -24,7 +24,7 @@ metadata:
 
 ```
 /tt-adversarial-plan [feature description | familiarisation doc | spec or ticket]
-/tt-adversarial-plan resume <draft comprehensive tech plan | familiarisation doc | focus log>
+/tt-adversarial-plan resume <draft tech plan | familiarisation doc | focus log>
 ```
 
 Seed input is optional. With none, ask one question: "What are we planning?
@@ -59,13 +59,12 @@ tt-familiarise ──► tt-familiarisation-doc ──► Familiarisation
 tt-adversarial-plan (orchestrator) ── after every stage: adversary ──► Challenges
   ├─ 1 tt-requirements      ┐
   ├─ 2 tt-scope             │ each writes its Ledger sections into the
-  ├─ 3 tt-approach          │ draft Comprehensive Tech Plan, and its
+  ├─ 3 tt-approach          │ draft Tech Plan, and its
   ├─ 4 tt-technical-design  ┘ proposals (tt-tech-proposals) ──► Tech Proposals
   ├─ 5 whole-plan challenge
-  └─ 6 tt-plan-signoff ──► Comprehensive Tech Plan (signed off) ──► tt-task-breakdown
-                         ├─► Future Iterations
-                         └─► tt-tech-plan ──► Tech Plan (brief, for human review)
-tt-tech-plan-review (any time after) keeps Comprehensive ⇄ Tech Plan ⇄ Proposals in sync
+  └─ 6 tt-plan-signoff ──► Tech Plan (signed off, with In short) ──► tt-task-breakdown
+                         └─► Future Iterations
+tt-tech-plan-review (any time after) keeps the Tech Plan ⇄ Proposals in step
 ```
 
 The documents, their naming, and the ID table are in the protocol's

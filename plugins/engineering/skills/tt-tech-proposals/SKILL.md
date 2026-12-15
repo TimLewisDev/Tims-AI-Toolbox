@@ -9,7 +9,7 @@ description: >
   tt-adversarial-plan, or tt-tech-plan-review) supplies repo-grounded
   options, and this skill adds, decides or supersedes proposals without
   inventing options or facts. Can also be run directly to tidy a proposals
-  doc, check it against its comprehensive plan, or backfill proposals from the
+  doc, check it against its tech plan, or backfill proposals from the
   options a plan already records.
 metadata:
   version: "1.1"
@@ -20,15 +20,16 @@ metadata:
 ## Usage
 
 ```
-/tt-tech-proposals <proposals doc or comprehensive tech plan>
+/tt-tech-proposals <proposals doc or tech plan>
 ```
 
 Normally this skill is invoked by another skill mid-session, and the operation
 (create, add, decide, supersede) follows from what that skill needs. Run
 directly, it **tidies and checks**: see **Standalone use**.
 
-Naming follows the comprehensive plan: `<Prefix> - Comprehensive Tech Plan.md`
-→ `<Prefix> - Tech Proposals.md`, in the same folder. Match sibling documents'
+Naming follows the plan: `<Prefix> - Tech Plan.md` → `<Prefix> - Tech
+Proposals.md`, in the same folder. (An older folder's plan is `<Prefix> -
+Comprehensive Tech Plan.md`; the prefix is the same.) Match sibling documents'
 header or tag block and link style.
 
 ## Role
@@ -161,7 +162,7 @@ Given a proposals doc:
 
 - bring every proposal into the template layout without changing its content;
 - rebuild **At a glance**;
-- check against the comprehensive plan it links: every entry the plan records
+- check against the plan it links: every entry the plan records
   as decided between alternatives (as defined under backfill below) has a
   proposal, every proposal's **Decides** IDs exist,
   and statuses agree with the plan (a `CD` is `Decided`; an `NB` is `Default
@@ -169,7 +170,7 @@ Given a proposals doc:
 - report mismatches. Fix layout only; route content mismatches to
   `tt-tech-plan-review`.
 
-Given a comprehensive plan with no proposals doc, **backfill**:
+Given a Tech Plan with no proposals doc, **backfill**:
 
 1. Create one proposal per decision point the plan records with at least two
    alternatives, using only the options, rationale and outcome the plan itself
@@ -188,8 +189,6 @@ Given a comprehensive plan with no proposals doc, **backfill**:
    is linking only, so it changes no meaning and no `Revision`. Show the
    engineer the list of links first, ask (`<common>/orchestration.md` §8)
    **Add the links** · **Leave them out**, and add them on the first.
-5. If a Tech Plan exists, have `tt-tech-plan` update it (Update mode, with
-   the new `P` IDs) so its Options column and **Open for review** pick them up.
 
 ## Template
 

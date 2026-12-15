@@ -40,7 +40,7 @@ checking, and files on disk carry the results between them.**
 Nothing changes in how you start the skills:
 
 1. **Plan:** `/tt-adversarial-plan` as before.
-2. **Break down:** `/tt-task-breakdown <comprehensive tech plan>`. You review
+2. **Break down:** `/tt-task-breakdown <tech plan>`. You review
    and approve the skeleton as before. The skill now checks it with a script
    before showing you, and the cards come from a scaffold.
 3. **Build:** `/tt-execute <task status>`. The pre-flight

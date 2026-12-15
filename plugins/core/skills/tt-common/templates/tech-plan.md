@@ -1,4 +1,4 @@
-# Template: Comprehensive Tech Plan
+# Template: Tech Plan
 
 The plan file is created at **Setup** (see `planning-protocol.md`) as the
 **draft**: the Consensus Ledger lives in it, and every agreed item is a small
@@ -17,7 +17,7 @@ Edit. While it is a draft, its Status line and **Stages** table read:
 | Approach | Not started | Chosen Approach (`A`), Rejected Alternatives | |
 | Technical Design | Not started | Repo Facts, `CD`/`NB`, Implementation outline | |
 | Whole plan | Not started | the whole draft | |
-| Sign-off | Not started | signed-off plan, Tech Plan, Future Iterations | — |
+| Sign-off | Not started | signed-off plan (with In short), Future Iterations | — |
 ```
 
 Stage statuses: `Not started` · `In progress` · `Challenge pending` ·
@@ -25,21 +25,25 @@ Stage statuses: `Not started` · `In progress` · `Challenge pending` ·
 section in the Challenges doc once it has been challenged.
 
 The draft starts with the header, the Stages table, the Context paragraph and
-the section headings below, empty. Requirements, Chosen Approach, Rejected
+the section headings below, empty; **In short** holds only
+`_(written at sign-off)_`. Requirements, Chosen Approach, Rejected
 Alternatives, Scope / Non-Goals, Constraints, Resolved Critical Decisions and
 Non-Blocking Review Items fill as items are agreed; Repo Facts Verified fills in
 the Technical Design stage; Implementation Plan holds only the step outline
 (titles, Files, one-line Done when) until hand-off, when each step is written in
-full. At sign-off the Status line becomes the signed-off form below and the
-Stages table is deleted.
+full. At sign-off the Status line becomes the signed-off form below, the
+Stages table is deleted and **In short** is written.
+
+Folders written before the plan was renamed hold it as `<Prefix> - Comprehensive
+Tech Plan.md`; `scripts/plan-doc.sh` finds the plan under either name.
 
 ```markdown
 <header or tag block matching sibling docs>
 
-# <Feature>: Comprehensive Tech Plan
+# <Feature>: Tech Plan
 
 - **Status:** Signed off <YYYY-MM-DD> · **Revision:** 1 (see Change Log)
-- **Tech Plan (summary for review):** <link> · **Tech Proposals:** <link> · **Future Iterations:** <link>
+- **Tech Proposals:** <link> · **Future Iterations:** <link>
 - **Familiarisation:** <link; omit if the stage was skipped> · **Challenges:** <link>
 - **Ticket:** <issue key; omit this line if there isn't one>
 - **Base branch:** `<base>` · **Verified against:** `<base>` @ `<short sha>` on <YYYY-MM-DD>
@@ -49,6 +53,12 @@ Stages table is deleted.
 **Context.** <What is being built, for whom, and why now. Links to parent docs,
 including the Familiarisation doc. What earlier material is, and is not, a
 source of truth.>
+
+## In short
+<Written at sign-off. One paragraph, 3–5 sentences in plain words: what is
+being built, for whom, what it lets them do, and the overall approach. It
+summarises the plan and adds, infers and reinterprets nothing. It ends with the
+IDs it covers, once, in parentheses.> (<IDs>)
 
 ---
 

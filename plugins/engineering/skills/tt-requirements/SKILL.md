@@ -6,7 +6,7 @@ description: >
   preconditions, triggers, concurrency, worst inputs, observable success),
   starting from the Familiarisation doc's description of the code and its open
   questions, or from a spec or ticket. Writes each agreed requirement (R) into
-  the draft Comprehensive Tech Plan as soon as it is agreed, so the stage can
+  the draft Tech Plan as soon as it is agreed, so the stage can
   be resumed, and ends on the engineer's confirmation that the requirements
   are complete, ready for the stage's adversary challenge. Normally run by
   tt-adversarial-plan; can be run on its own to work on a plan's

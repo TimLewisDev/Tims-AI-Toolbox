@@ -15,7 +15,7 @@ nothing in it, except **Open questions** and **Not covered** (write "None").
 - **Read at:** `<base>` @ `<short sha>` on <YYYY-MM-DD> (or "working tree, <YYYY-MM-DD>")
 - **Purpose:** <change · debug · plan a feature · learn>
 - **Focus Log:** `.tt/<Prefix> - Familiarisation/focus-log.md` (working notes; deleted when a plan built on this doc is signed off)
-- **Comprehensive Tech Plan:** <link, added when planning starts; omit until then>
+- **Tech Plan:** <link, added when planning starts; omit until then>
 
 > This document describes the code as it is. Nothing in it is an agreed
 > requirement or decision.

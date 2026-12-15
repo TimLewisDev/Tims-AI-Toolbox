@@ -1,6 +1,6 @@
 # Brief: find plan changes since the breakdown was written
 
-You report how a Comprehensive Tech Plan changed after its Task Breakdown was
+You report how a Tech Plan changed after its Task Breakdown was
 written, and which cards and unit checks each change touches. Read-only. You
 propose nothing.
 

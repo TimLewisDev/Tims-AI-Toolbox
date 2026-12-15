@@ -23,7 +23,7 @@ branch-review-group	sub	2	tt-branch-review	Reviews one group of changed files	cl
 tt-requirements	main	2	tt-requirements	Interrogates the engineer to lock down requirements	claude:sonnet	-
 coder	sub	3	tt-execute, tt-execute-lite, tt-coder	Writes the code for one task	claude:sonnet	-
 unit-writer	sub	3	tt-task-breakdown	Writes and verifies the cards of one work unit	claude:sonnet	-
-doc-writer	sub	3	tt-plan-signoff, tt-tech-plan	Renders the Tech Plan and Future Iterations from a signed-off plan	claude:sonnet	-
+doc-writer	sub	3	tt-plan-signoff	Writes the Future Iterations doc from a signed-off plan	claude:sonnet	-
 plan-review-aux	sub	3	tt-tech-plan-review	Orients on the plan set; lists the impact of a change	claude:sonnet	-
 debug-investigate	sub	3	tt-debug	Traces a failing path read-only	claude:sonnet	-
 tt-scope	main	3	tt-scope	Drives is / is-not statements and constraints	claude:sonnet	-

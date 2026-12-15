@@ -289,7 +289,7 @@ expect "unknown unit" 2 bash "$S/fix-card.sh" "$T/load-bd.md" WU9
 expect "unknown after task" 2 bash "$S/fix-card.sh" "$T/load-bd.md" WU1 --after T99
 
 echo "# donewhen.sh"
-PL="$T/Demo - Comprehensive Tech Plan.md"
+PL="$T/Demo - Tech Plan.md"
 expect "list the plan's items" 0 bash "$S/donewhen.sh" "$PL"
 has "flat item" "$T/out" "§1	1	It compiles. (R1)"
 has "sub-bullet joined to its heading" "$T/out" "§1	2	After a restart: the settings are still there. (R1)"
@@ -316,7 +316,7 @@ expect "scaffold WU1" 0 bash "$S/card-scaffold.sh" "$D" WU1
 expect "scaffold WU2" 0 bash "$S/card-scaffold.sh" "$D" WU2
 has "verbatim Done-when item" "$D/parts/30-WU1.md" "- [ ] After a restart: the loader ran once. (R2) (plan §1) (Agent)"
 has "unit check first" "$D/parts/30-WU1.md" "- [ ] No debug prints remain (Agent)"
-has "plan link" "$D/parts/31-WU1-T02.md" "[[Demo - Comprehensive Tech Plan#§1. Settings store]]"
+has "plan link" "$D/parts/31-WU1-T02.md" "[[Demo - Tech Plan#§1. Settings store]]"
 has "glossary excerpt" "$D/parts/31-WU1-T02.md" '`R2` "Settings load at start."'
 has "confirm item" "$D/parts/31-WU1-T02.md" "**Confirm:** Where the loader logs"
 expect "scaffold keeps existing parts" 0 bash "$S/card-scaffold.sh" "$D" WU1
@@ -463,15 +463,18 @@ has "the planning stages" "$T/out" "### The planning stages"
 expect "about a topic" 0 bash "$GD" about "work units"
 expect "about nothing known" 1 bash "$GD" about nope
 G="$T/guide"; mkdir -p "$G/.tt/Ex - Familiarisation" "$G/empty"; : >"$G/.tt/Ex - Familiarisation/focus-log.md"
-printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | Challenge pending | S | |\r\n' >"$G/Draft - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | Challenge pending | S | |\r\n' >"$G/Draft - Tech Plan.md"
+# Old: a folder from before the rename, with the old short summary under the new name
 printf -- '- **Status:** Signed off · **Revision:** 3\n' >"$G/Old - Comprehensive Tech Plan.md"
 printf -- '- **Mirrors revision:** 2 of the comprehensive plan\n' >"$G/Old - Tech Plan.md"
+printf -- '- **Status:** Signed off · **Revision:** 1\n' >"$G/New - Tech Plan.md"
 cp "$ST" "$G/Demo - Task Status.md"
 (cd "$G" && bash "$GD" where) >"$T/where" 2>&1
 has "draft plan stage" "$T/where" "Draft: planning, draft plan at Scope & Constraints (Challenge pending)."
-has "resume planning" "$T/where" "/tt-adversarial-plan resume \"Draft - Comprehensive Tech Plan.md\""
-has "signed off, break down" "$T/where" "/tt-task-breakdown \"Old - Comprehensive Tech Plan.md\""
-has "stale Tech Plan" "$T/where" "mirrors revision 2; the plan is at 3"
+has "resume planning" "$T/where" "/tt-adversarial-plan resume \"Draft - Tech Plan.md\""
+has "an older folder: the Comprehensive Tech Plan is the plan" "$T/where" "/tt-task-breakdown \"Old - Comprehensive Tech Plan.md\""
+has "signed off, break down" "$T/where" "/tt-task-breakdown \"New - Tech Plan.md\""
+hasnt "the old short summary is never the plan" "$T/where" "\"Old - Tech Plan.md\""
 has "Task Status, execute" "$T/where" "/tt-execute \"Demo - Task Status.md\""
 has "Focus Log" "$T/where" "/tt-familiarisation-doc \".tt/Ex - Familiarisation/focus-log.md\""
 hasnt "no awk warnings" "$T/where" "warning"
@@ -493,6 +496,9 @@ git init -q "$U"
 UG="$U/plugins/core/skills/tt-guide/scripts/guide.sh"
 H="$T/update-home"; mkdir -p "$H/.claude/skills" "$H/.copilot/skills"
 mkdir "$T/not-alpha"; MSYS=winsymlinks:nativestrict ln -s "$T/not-alpha" "$H/.copilot/skills/tt-alpha"; rmdir "$T/not-alpha"
+# A link to a skill that was retired (no such skill any more), and a folder of the person's own.
+mkdir "$T/gone"; MSYS=winsymlinks:nativestrict ln -s "$T/gone" "$H/.copilot/skills/tt-gone"; rmdir "$T/gone"
+mkdir -p "$H/.copilot/skills/tt-mine"
 # An old Claude Code link (from before the plugins) to an engineering skill, and a real folder.
 MSYS=winsymlinks:nativestrict ln -s "$U/plugins/engineering/skills/tt-beta" "$H/.claude/skills/tt-beta"
 mkdir "$H/.claude/skills/tt-guide"
@@ -502,6 +508,8 @@ hasnt "update does not link Claude Code" "$T/update-check" "Link check ($H/.clau
 has "update checks Copilot skills" "$T/update-check" "Link check ($H/.copilot/skills):"
 has "update checks Codex skills" "$T/update-check" "Link check ($H/.agents/skills):"
 has "update reports a broken link" "$T/update-check" "BROKEN    tt-alpha"
+has "update reports a retired skill's link" "$T/update-check" "STALE     tt-gone"
+hasnt "update leaves a folder of the person's own alone" "$T/update-check" "tt-mine"
 has "update points at migrate" "$T/update-check" "guide.sh migrate"
 has "update reports auto-update absent" "$T/update-check" "Auto-update: absent"
 # auto-update state, read from settings.json and the runtime registry
@@ -527,6 +535,8 @@ expect "update applies Copilot and Codex locations" 0 env -u CLAUDE_CONFIG_DIR H
 [ "$(cd "$H/.copilot/skills/tt-alpha" && pwd -P)" = "$(cd "$U/plugins/core/skills/tt-alpha" && pwd -P)" ] && ok "update repairs Copilot link" || bad "update repairs Copilot link"
 [ "$(cd "$H/.agents/skills/tt-guide" && pwd -P)" = "$(cd "$U/plugins/core/skills/tt-guide" && pwd -P)" ] && ok "update creates Codex link" || bad "update creates Codex link"
 [ ! -e "$H/.claude/skills/tt-alpha" ] && ok "update leaves ~/.claude/skills alone" || bad "update leaves ~/.claude/skills alone"
+[ ! -e "$H/.copilot/skills/tt-gone" ] && [ ! -L "$H/.copilot/skills/tt-gone" ] && ok "update removes a retired skill's link" || bad "update removes a retired skill's link"
+[ -d "$H/.copilot/skills/tt-mine" ] && ok "update keeps a folder of the person's own" || bad "update keeps a folder of the person's own"
 env -u CLAUDE_CONFIG_DIR HOME="$H" TT_PLUGINS_HOME="$H/tt-plugins" bash "$UG" migrate check >"$T/migrate" 2>&1
 has "migrate check lists an old link" "$T/migrate" "LINK      $H/.claude/skills/tt-beta"
 has "migrate check keeps a real folder" "$T/migrate" "KEEP      $H/.claude/skills/tt-guide"
@@ -656,21 +666,33 @@ expect "guide pack list" 0 CNG pack list
 has "guide pack list shows it" "$T/out" "viaguide"
 expect "guide pack: unknown mode" 2 CNG pack nope
 
+echo "# plan-doc.sh"
+PD="$core/tt-common/scripts/plan-doc.sh"
+expect "plan-doc: the plan" 0 bash "$PD" "$G" New
+has "plan-doc: under its name" "$T/out" "$G/New - Tech Plan.md"
+expect "plan-doc: an older folder" 0 bash "$PD" "$G" Old
+has "plan-doc: the old name, not the short summary" "$T/out" "$G/Old - Comprehensive Tech Plan.md"
+mkdir -p "$T/pd"; printf -- '- **Mirrors revision:** 1\n' >"$T/pd/Sum - Tech Plan.md"
+expect "plan-doc: a short summary alone is no plan" 1 bash "$PD" "$T/pd" Sum
+expect "plan-doc: no plan" 1 bash "$PD" "$G" Nope
+expect "plan-doc: usage" 2 bash "$PD" "$G"
+
 echo "# workflow-state.sh"
 WS="$core/tt-common/scripts/workflow-state.sh"
 bash "$WS" --tsv "$G" >"$T/rows"
 has "building row" "$T/rows" "Demo	primary	building	tt-execute		$G/Demo - Task Status.md	"
-has "planning row" "$T/rows" "Draft	primary	planning	tt-adversarial-plan	resume	$G/Draft - Comprehensive Tech Plan.md	"
-has "signed-off row" "$T/rows" "Old	primary	signed-off	tt-task-breakdown		$G/Old - Comprehensive Tech Plan.md	"
+has "planning row" "$T/rows" "Draft	primary	planning	tt-adversarial-plan	resume	$G/Draft - Tech Plan.md	"
+has "signed-off row" "$T/rows" "New	primary	signed-off	tt-task-breakdown		$G/New - Tech Plan.md	"
+has "signed-off row, an older folder" "$T/rows" "Old	primary	signed-off	tt-task-breakdown		$G/Old - Comprehensive Tech Plan.md	"
 has "review the plan alt row" "$T/rows" "Old	alt	signed-off	tt-tech-plan-review"
-has "stale Tech Plan warn row" "$T/rows" "Old	warn	signed-off	tt-tech-plan"
+hasnt "no summary to keep in step" "$T/rows" "	warn	signed-off	"
 has "exploring row" "$T/rows" "Ex	primary	exploring	tt-familiarise	resume	$G/.tt/Ex - Familiarisation/focus-log.md	"
 has "write-up alt row" "$T/rows" "Ex	alt	exploring	tt-familiarisation-doc"
 W2="$T/wstate"; mkdir -p "$W2/.tt/Dr - Task Breakdown"
-printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$W2/Dr - Comprehensive Tech Plan.md"
-printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$W2/Bd - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$W2/Dr - Tech Plan.md"
+printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$W2/Bd - Tech Plan.md"
 : >"$W2/Bd - Task Breakdown.md"
-printf -- '- **Status:** Signed off · **Revision:** 1\n' >"$W2/Fresh - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Signed off · **Revision:** 1\n' >"$W2/Fresh - Tech Plan.md"
 : >"$W2/Fam - Familiarisation.md"
 : >"$W2/Orph - Task Breakdown.md"
 sed 's/^- State: .*/- State: Complete/' "$ST" >"$W2/Fin - Task Status.md"
@@ -1041,7 +1063,7 @@ rm -f "$SF/.tt/workflow-stages.tsv"
 mkdir -p "$T/stg-lite"; cp "$LF/Farewell - Lite Brief.md" "$T/stg-lite/"
 expect "plan can change once work has started" 0 bash "$STG" set "$T/stg-lite" plan off
 # a draft plan: the Stages table follows the profile and keeps its CRLFs
-mkdir -p "$T/stg-draft"; DP="$T/stg-draft/Dr - Comprehensive Tech Plan.md"
+mkdir -p "$T/stg-draft"; DP="$T/stg-draft/Dr - Tech Plan.md"
 printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Familiarisation | Skipped | n/a | |\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | In progress | S | |\r\n| Approach | Not started | A | |\r\n| Whole plan | Not started | w | |\r\n' >"$DP"
 expect "leave out approach in a draft" 0 bash "$STG" set "$T/stg-draft" approach off
 has "the row is skipped" "$DP" "| Approach | Skipped: not selected | A | |"
@@ -1066,8 +1088,8 @@ has "points at the lite route" "$T/out" "/tt-workflow-lite"
 # every stage that can change does, at every phase of a feature's life
 PH="$T/stg-phases"
 mkdir -p "$PH/empty" "$PH/planning" "$PH/signed-off" "$PH/building" "$PH/complete"
-printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | In progress | S | |\r\n' >"$PH/planning/Ph - Comprehensive Tech Plan.md"
-printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$PH/signed-off/Ph - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Draft · **Stage:** Scope\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Requirements | Closed | R | |\r\n| Scope & Constraints | In progress | S | |\r\n' >"$PH/planning/Ph - Tech Plan.md"
+printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$PH/signed-off/Ph - Tech Plan.md"
 cp "$G/Demo - Task Status.md" "$PH/building/"
 sed 's/^- State: .*/- State: Complete/' "$G/Demo - Task Status.md" >"$PH/complete/Demo - Task Status.md"
 for ph in planning signed-off building complete; do
@@ -1085,6 +1107,7 @@ for ph in empty planning signed-off building complete; do
 done
 
 echo "# stages.sh skip-challenge"
+# an older folder: the draft plan under the name it had before the rename
 mkdir -p "$T/stg-skip"; SP="$T/stg-skip/Sk - Comprehensive Tech Plan.md"
 skip_plan() { printf -- '- **Status:** Draft · **Stage:** Requirements\r\n\r\n**Stages**\r\n\r\n| Stage | Status | Output | Challenges |\r\n|---|---|---|---|\r\n| Familiarisation | Skipped | n/a | |\r\n| Requirements | Challenge pending | R | |\r\n| Scope & Constraints | Not started | S | |\r\n| Approach | Not started | A | |\r\n| Technical Design | Not started | T | |\r\n| Whole plan | Not started | w | |\r\n' >"$SP"; }
 skip_plan
@@ -1111,7 +1134,7 @@ TT_BREAK=nonsense expect "an unknown mode is chat" 0 bash "$BRK" mode
 has "still chat" "$T/out" "chat"
 expect "no command" 2 bash "$BRK"
 expect "a folder that isn't there" 2 bash "$BRK" show "$T/nope"
-BF="$T/brk-plan"; mkdir -p "$BF"; SP="$BF/Br - Comprehensive Tech Plan.md"; skip_plan
+BF="$T/brk-plan"; mkdir -p "$BF"; SP="$BF/Br - Tech Plan.md"; skip_plan
 export TT_EVENTS_HOME="$T/ev-brk"; BL="$TT_EVENTS_HOME/events.jsonl"
 expect "nothing waiting: show prints nothing" 0 bash "$BRK" show --tsv "$BF"
 [ ! -s "$T/out" ] && ok "and says nothing" || bad "and says nothing"
@@ -1224,7 +1247,7 @@ echo "# workflow.sh linked, session-handoff.sh"
 SHF="$S/session-handoff.sh"
 hf() { (cd "$T/wf proj" && bash "$SHF" "$@"); }
 HF="$T/wf proj/hand"; mkdir -p "$HF"
-cp "$G/Draft - Comprehensive Tech Plan.md" "$HF/Fleet Steer - Comprehensive Tech Plan.md"
+cp "$G/Draft - Tech Plan.md" "$HF/Fleet Steer - Tech Plan.md"
 expect "linked: nothing linked" 1 wf linked
 wf unlink >/dev/null; lw unlink >/dev/null
 expect "linked: nothing linked" 1 wf linked
@@ -1349,8 +1372,8 @@ BLD="$T/bl"; mkdir -p "$BLD/repo" "$BLD/plan" "$BLD/draft" "$BLD/crlf" "$BLD/tk"
 bl() { (cd "$BLD/repo" && bash "$S/brief-log.sh" "$@"); }
 (cd "$BLD/repo" && git init -q -b main && git config user.email t@t && git config user.name t \
 	&& printf 'Build with `bash build.sh` before you push.\n' >AGENTS.md && git add AGENTS.md && git commit -q -m one)
-cat >"$BLD/plan/Pl - Comprehensive Tech Plan.md" <<'EOF'
-# Pl: Comprehensive Tech Plan
+cat >"$BLD/plan/Pl - Tech Plan.md" <<'EOF'
+# Pl: Tech Plan
 
 - **Status:** Signed off 2026-12-01 · **Revision:** 1
 
@@ -1371,8 +1394,12 @@ A second paragraph that is not part of the wanted change.
 - After a restart:
   - nothing is printed twice. (see the notes)
 EOF
-printf -- '- **Status:** Draft · **Stage:** Scope\n' >"$BLD/draft/Dr - Comprehensive Tech Plan.md"
-sed 's/$/\r/' "$BLD/plan/Pl - Comprehensive Tech Plan.md" >"$BLD/crlf/Pl - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Draft · **Stage:** Scope\n' >"$BLD/draft/Dr - Tech Plan.md"
+sed 's/$/\r/' "$BLD/plan/Pl - Tech Plan.md" >"$BLD/crlf/Pl - Tech Plan.md"
+# an older folder: the plan under its old name, beside the old short summary under the new one
+mkdir -p "$BLD/older"
+sed 's/^# Pl: Tech Plan$/# Pl: Comprehensive Tech Plan/' "$BLD/plan/Pl - Tech Plan.md" >"$BLD/older/Pl - Comprehensive Tech Plan.md"
+printf '# Pl: Tech Plan\n\n- **Mirrors revision:** 1 of the comprehensive plan\n\n## In one paragraph\nA summary.\n' >"$BLD/older/Pl - Tech Plan.md"
 cat >"$BLD/tk/Tk - Ticket.md" <<'EOF'
 # Tk: Ticket
 
@@ -1411,6 +1438,10 @@ expect "brief-log: an unknown --from" 2 bl "$BLD/plan" Pl --from nonsense
 expect "brief-log: --text with a plan" 2 bl "$BLD/plan" Pl --from plan --text "$BLD/txt.txt"
 expect "brief-log: a CRLF plan" 0 bl "$BLD/crlf" Pl --from plan
 [ "$(tr -cd '\r' <"$BLD/crlf/.tt/Pl - Familiarisation/focus-log.md" | wc -c | tr -d ' ')" = 0 ] && ok "brief-log: the log has no CR" || bad "brief-log: the log has no CR"
+expect "brief-log: an older folder's plan" 0 bl "$BLD/older" Pl --from plan
+OLOG="$BLD/older/.tt/Pl - Familiarisation/focus-log.md"
+has "brief-log: an older folder: the wanted change is the plan's" "$OLOG" '**Wanted change:** "Add a farewell line to the tool. It prints once, at exit."'
+hasnt "brief-log: an older folder: the title loses the old name" "$OLOG" "Comprehensive"
 
 expect "brief-log: from a ticket" 0 bl "$BLD/tk" Tk --from ticket
 TLOG="$BLD/tk/.tt/Tk - Familiarisation/focus-log.md"
@@ -1490,7 +1521,7 @@ mkdir -p "$BLD/np" "$BLD/repo2"
 (cd "$BLD/repo2" && git init -q -b feature/demo && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m one)
 NB="$BLD/np/Demo - Task Breakdown.md"
 r2=$(cd "$BLD/repo2" && { pwd -W 2>/dev/null || pwd; })
-sed "s#REPO#$r2#g; s#^- \*\*Comprehensive tech plan:\*\*.*#- **Source:** brief log [[Demo - focus-log]]#" "$F/Demo - Task Breakdown.md" >"$NB"
+sed "s#REPO#$r2#g; s#^- \*\*Tech plan:\*\*.*#- **Source:** brief log [[Demo - focus-log]]#" "$F/Demo - Task Breakdown.md" >"$NB"
 NS="$BLD/np/Demo - Task Status.md"
 expect "no plan: status-init" 0 bash "$S/status-init.sh" "$NB" "$NS"
 NS="$BLD/np/Demo - Task Status.md"
@@ -1507,7 +1538,11 @@ has "no plan: handoff names the log" "$T/out" "Demo - focus-log.md"
 
 has "lite brief runs brief-log.sh" "$eng/tt-lite-brief/SKILL.md" "brief-log.sh"
 has "execute-lite runs brief-log.sh" "$eng/tt-execute-lite/SKILL.md" "brief-log.sh"
-has "task breakdown still takes a plan" "$eng/tt-task-breakdown/SKILL.md" "/tt-task-breakdown <comprehensive tech plan>"
+has "task breakdown still takes a plan" "$eng/tt-task-breakdown/SKILL.md" "/tt-task-breakdown <tech plan>"
+has "the plan template has an In short" "$core/tt-common/templates/tech-plan.md" "## In short"
+has "a draft's In short is a placeholder" "$core/tt-common/templates/tech-plan.md" "_(written at sign-off)_"
+has "sign-off checks the In short is written" "$eng/tt-plan-signoff/handoff.md" "grep -nF '_(written at sign-off)_'"
+[ ! -e "$eng/tt-tech-plan" ] && ok "tt-tech-plan is retired" || bad "tt-tech-plan is retired"
 has "task breakdown names the focus log" "$eng/tt-task-breakdown/SKILL.md" "focus-log.md"
 has "breakdown mode starts from a focus log" "$eng/tt-task-breakdown/breakdown-mode.md" "From a Focus Log"
 has "breakdown mode makes the stand-in plan" "$eng/tt-task-breakdown/breakdown-mode.md" 'brief-log.sh" mini-plan'
@@ -1962,7 +1997,7 @@ expect "reconcile twice" 0 bash "$EV" reconcile "$T/evset"
 [ "$(wc -l <"$LG" | tr -d ' ')" = "$n" ] && ok "second reconcile adds nothing" || bad "second reconcile adds nothing"
 # a draft plan: only its Closed stages
 mkdir -p "$T/evdraft"
-cat >"$T/evdraft/Mini - Comprehensive Tech Plan.md" <<'EOF'
+cat >"$T/evdraft/Mini - Tech Plan.md" <<'EOF'
 # Mini
 - Status: Draft
 
@@ -1986,7 +2021,7 @@ bash "$WS" --tsv "$T/evdraft" >"$T/rows"
 stage_is "$T/rows" Mini primary Approach "skipped and note-closed stages are not the open one"
 # a signed-off plan: stages the profile left out are not claimed as closed
 mkdir -p "$T/evsigned/.tt"
-printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$T/evsigned/Sg - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Signed off 2026-10-01 · **Revision:** 1\n' >"$T/evsigned/Sg - Comprehensive Tech Plan.md"  # an older folder's name
 printf 'scope\toff\nwhole-plan\toff\n' >"$T/evsigned/.tt/workflow-stages.tsv"
 export TT_EVENTS_HOME="$T/ev-signed"; LG="$TT_EVENTS_HOME/events.jsonl"
 expect "reconcile a signed-off plan with stages left out" 0 bash "$EV" reconcile "$T/evsigned"
@@ -2149,7 +2184,7 @@ echo "# ids.sh gloss, anchor, linkify"
 ID="$root/tools/fixtures/ids"; IDS="$S/ids.sh"
 mkdir -p "$T/idsv/.obsidian" "$T/idsm"
 cp "$ID"/*.md "$T/idsv/"; cp "$ID"/*.md "$T/idsm/"
-IP="$T/idsv/Ids - Comprehensive Tech Plan.md"; IC="$T/idsv/Ids - Challenges.md"; IR="$T/idsv/Ids - Tech Proposals.md"
+IP="$T/idsv/Ids - Tech Plan.md"; IC="$T/idsv/Ids - Challenges.md"; IR="$T/idsv/Ids - Tech Proposals.md"
 expect "gloss the plain items" 0 bash "$IDS" gloss "$IP" R1 R2 A1 S1 C1 CD1 NB1
 has "gloss R1 stops at the sentence" "$T/out" "R1	Settings are kept between runs"
 has "gloss R2 stops at the semicolon" "$T/out" "R2	The loader runs once at start, never twice"
@@ -2171,12 +2206,12 @@ has "CH1 is its heading title" "$T/out" "CH1	Loader may run twice on resume"
 expect "gloss a proposal heading" 0 bash "$IDS" gloss "$IR" P1
 has "P1 is its question" "$T/out" "P1	Where should settings be stored?"
 expect "gloss --link in a vault" 0 bash "$IDS" gloss --link "$IP" R1 C1 CD1 §1
-has "link to a block id" "$T/out" "[[Ids - Comprehensive Tech Plan#^r1|R1]]"
-has "link to the section when there is no block id" "$T/out" "[[Ids - Comprehensive Tech Plan#Constraints|C1]]"
+has "link to a block id" "$T/out" "[[Ids - Tech Plan#^r1|R1]]"
+has "link to the section when there is no block id" "$T/out" "[[Ids - Tech Plan#Constraints|C1]]"
 has "link to the table's section" "$T/out" "#Resolved Critical Decisions|CD1]]"
 has "link to a step heading" "$T/out" "#§1. Settings store|§1]]"
-expect "gloss --link outside a vault" 0 bash "$IDS" gloss --link "$T/idsm/Ids - Comprehensive Tech Plan.md" R1
-has "relative Markdown link" "$T/out" "[R1](<Ids - Comprehensive Tech Plan.md#requirements>)"
+expect "gloss --link outside a vault" 0 bash "$IDS" gloss --link "$T/idsm/Ids - Tech Plan.md" R1
+has "relative Markdown link" "$T/out" "[R1](<Ids - Tech Plan.md#requirements>)"
 expect "defined gives the same words" 0 bash "$IDS" defined "$IP"
 has "defined excerpt is the gloss" "$T/out" "R1	8	Settings are kept between runs."
 expect "anchor reports what is missing" 1 bash "$IDS" anchor "$IP"
@@ -2192,9 +2227,9 @@ printf 'x\r\n- **R1:** A thing.\r\n' >"$T/idsv/crlf.md"
 bash "$IDS" anchor --fix "$T/idsv/crlf.md" >/dev/null 2>&1
 [ "$(tr -cd '\015' <"$T/idsv/crlf.md" | wc -c)" = 2 ] && has "crlf file keeps its line end" "$T/idsv/crlf.md" "- **R1:** A thing. ^r1" || bad "crlf file keeps its line end"
 expect "linkify the challenges" 0 bash "$IDS" linkify --def "$IP" --def "$IR" "$IC"
-has "target linked" "$IC" "**Target:** [[Ids - Comprehensive Tech Plan#^r2|R2]]"
-has "step linked" "$IC" "[[Ids - Comprehensive Tech Plan#§1. Settings store|§1]]"
-has "table cell link has an escaped bar" "$IC" "[[Ids - Comprehensive Tech Plan#^c1\\|C1]]"
+has "target linked" "$IC" "**Target:** [[Ids - Tech Plan#^r2|R2]]"
+has "step linked" "$IC" "[[Ids - Tech Plan#§1. Settings store|§1]]"
+has "table cell link has an escaped bar" "$IC" "[[Ids - Tech Plan#^c1\\|C1]]"
 has "range left bare" "$IC" "The loader (R1–R3) is assumed once"
 has "code left bare" "$IC" '`R9`'
 has "fence left bare" "$IC" "R1 stays in code"
@@ -2203,29 +2238,43 @@ has "own glance row left bare" "$IC" "| CH1 | R2 | Accepted |"
 cp "$IC" "$T/idsv/before.txt"
 bash "$IDS" linkify --def "$IP" --def "$IR" "$IC" >/dev/null 2>&1; cmp -s "$IC" "$T/idsv/before.txt" && ok "linkify again changes nothing" || bad "linkify again changes nothing"
 expect "linkify proposals" 0 bash "$IDS" linkify --def "$IP" "$IR"
-has "decides line linked" "$IR" "**Decides:** [[Ids - Comprehensive Tech Plan#^a1|A1]], [[Ids - Comprehensive Tech Plan#Resolved Critical Decisions|CD1]]"
+has "decides line linked" "$IR" "**Decides:** [[Ids - Tech Plan#^a1|A1]], [[Ids - Tech Plan#Resolved Critical Decisions|CD1]]"
 expect "a linked document still cites the same IDs" 0 bash "$IDS" cited "$IR"
 has "linked cite A1 still seen" "$T/out" "A1	"
 has "linked cite CD1 still seen" "$T/out" "CD1	"
 expect "linkify needs a definition document" 2 bash "$IDS" linkify "$IC"
 expect "style inside a vault" 0 bash "$IDS" style "$IP"
 has "vault style" "$T/out" "obsidian"
-expect "style outside a vault" 0 bash "$IDS" style "$T/idsm/Ids - Comprehensive Tech Plan.md"
+expect "style outside a vault" 0 bash "$IDS" style "$T/idsm/Ids - Tech Plan.md"
 has "plain folder style" "$T/out" "md"
+
+echo "# ids.sh xref: the plan against itself"
+mkdir -p "$T/idsq"; cp "$ID"/*.md "$T/idsq/"; IQ="$T/idsq/Ids - Tech Plan.md"
+expect "xref: a plan's own cites are all defined" 0 bash "$IDS" xref --prefixes R,S,§,A,CD,NB "$IQ" "$IQ" "$T/idsq/Ids - Tech Proposals.md"
+printf '\nSee R99.\n' >>"$IQ"
+expect "xref: a plan cites an ID it doesn't define" 1 bash "$IDS" xref --prefixes R,S,§,A,CD,NB "$IQ" "$IQ" "$T/idsq/Ids - Tech Proposals.md"
+has "xref: the bad cite is named" "$T/out" "UNDEFINED	R99"
 
 echo "# ids.sh index"
 cp -r "$ID" "$T/idsx"
 expect "index a feature folder" 0 bash "$IDS" index "$T/idsx"
-has "R1 is a plan item" "$T/out" "R1	Ids - Comprehensive Tech Plan.md	8	item	Settings are kept between runs."
-has "CD1 is a plan row" "$T/out" "CD1	Ids - Comprehensive Tech Plan.md	33	row	Where settings live"
-has "§1 is a plan heading" "$T/out" "§1	Ids - Comprehensive Tech Plan.md	42	heading	Settings store"
+has "R1 is a plan item" "$T/out" "R1	Ids - Tech Plan.md	8	item	Settings are kept between runs."
+has "CD1 is a plan row" "$T/out" "CD1	Ids - Tech Plan.md	33	row	Where settings live"
+has "§1 is a plan heading" "$T/out" "§1	Ids - Tech Plan.md	42	heading	Settings store"
 has "CH1 is its heading, not its glance row" "$T/out" "CH1	Ids - Challenges.md	8	heading	Loader may run twice on resume"
 has "P1 is from the proposals" "$T/out" "P1	Ids - Tech Proposals.md	3	heading	Where should settings be stored?"
-has "A1 is the plan's when there is a plan" "$T/out" "A1	Ids - Comprehensive Tech Plan.md	16	item"
+has "A1 is the plan's when there is a plan" "$T/out" "A1	Ids - Tech Plan.md	16	item"
 hasnt "the lite brief's A1 gives way" "$T/out" "A1	Ids - Lite Brief.md"
 has "T01 is the lite brief's when there is no breakdown" "$T/out" "T01	Ids - Lite Brief.md	9	heading	Guard the greeting"
 has "D1 is a Task Status row" "$T/out" "D1	Ids - Task Status.md	6	row	Keep the loader guard"
 has "H1 is a Debug Log row" "$T/out" "H1	.tt/Ids - Debug/debug-log.md	6	row	The loader runs twice on resume"
+# an older folder: the plan under its old name, and the old short summary (with its own A1 row) under the new one
+mkdir -p "$T/idso"; cp "$ID/Ids - Tech Plan.md" "$T/idso/Ids - Comprehensive Tech Plan.md"
+printf '# Ids: Tech Plan\n\n- **Mirrors revision:** 1 of the comprehensive plan\n\n## Key decisions\n| ID | Decision | Why |\n|---|---|---|\n| A1 | A summary row | no |\n' >"$T/idso/Ids - Tech Plan.md"
+expect "index an older folder" 0 bash "$IDS" index "$T/idso"
+has "older folder: R1 is the Comprehensive Tech Plan's" "$T/out" "R1	Ids - Comprehensive Tech Plan.md	8	item"
+has "older folder: A1 is the Comprehensive Tech Plan's" "$T/out" "A1	Ids - Comprehensive Tech Plan.md	16	item"
+hasnt "older folder: the short summary owns nothing" "$T/out" "	Ids - Tech Plan.md	"
 mkdir -p "$T/idsl"; cp "$ID/Ids - Lite Brief.md" "$T/idsl/"
 expect "index a lite folder" 0 bash "$IDS" index "$T/idsl"
 has "lite acceptance without a colon" "$T/out" "A1	Ids - Lite Brief.md	4	item	The greeting shows once per run."
@@ -2713,12 +2762,12 @@ has "says which" "$T/out" "P2: At a glance says"
 # CRLF and a BOM are kept, and a "|" inside a [[link|label]] stays in its cell
 mkdir -p "$T/prcr"; PCR="$T/prcr/Cr - Tech Proposals.md"
 { printf '\357\273\277'; tr -d '\r' <"$root/tools/fixtures/proposals/Pr - Tech Proposals.md" | sed 's/$/\r/'; } >"$PCR"
-sed 's/| \*\*Decides\*\* | CD1 |/| **Decides** | [[Cr - Comprehensive Tech Plan#^cd1|CD1]] |/' "$PF/P2.md" >"$T/prcr/P2.md"
+sed 's/| \*\*Decides\*\* | CD1 |/| **Decides** | [[Cr - Tech Plan#^cd1|CD1]] |/' "$PF/P2.md" >"$T/prcr/P2.md"
 expect "add to a CRLF document" 0 bash "$PRS" add "$PCR" "$T/prcr/P2.md"
 expect "decide in a CRLF document" 0 bash "$PRS" decide "$PCR" P2 C
 [ "$(tr -cd '\r' <"$PCR" | wc -c | tr -d ' ')" = "$(wc -l <"$PCR" | tr -d ' ')" ] && ok "CRLFs kept" || bad "CRLFs kept"
 [ "$(head -c 3 "$PCR" | od -An -tx1 | tr -d ' \n')" = efbbbf ] && ok "the BOM is kept" || bad "the BOM is kept"
-bash "$PRS" show "$PCR" P2 >"$T/out"; has "a link with a label is read whole" "$T/out" "decides	[[Cr - Comprehensive Tech Plan#^cd1|CD1]]"
+bash "$PRS" show "$PCR" P2 >"$T/out"; has "a link with a label is read whole" "$T/out" "decides	[[Cr - Tech Plan#^cd1|CD1]]"
 # an older document, not in the template's layout, is read without harm
 printf '# Old: Tech Proposals\n\n## At a glance\n| # | Question | Status | Decides |\n|---|---|---|---|\n| P1 | Q? | Decided | CD1 |\n\n## P1 — Q?\n**Decides:** CD1 · **Status:** Decided\n\nText.\n' >"$PF/Old - Tech Proposals.md"
 bash "$PRS" status "$PF/Old - Tech Proposals.md" >"$T/out"; has "an older document: nothing waits" "$T/out" "open=0"
@@ -2780,7 +2829,7 @@ has "pending: a question, with its list and ref" "$T/out" "$QC	question	Q1	open	
 expect "set a question through decide.sh" 0 bash "$DEC" set "$QC" Q2 A
 has "recorded" "$QC" "- **Decision:** A (Red - warm)"
 expect "show a question through decide.sh" 0 bash "$DEC" show "$QC" Q1; has "with its options" "$T/out" "option	passed"
-printf -- '- **Status:** Draft · **Stage:** Requirements\n\n**Stages**\n\n| Stage | Status | Output | Challenges |\n|---|---|---|---|\n| Requirements | In progress | R | |\n' >"$QF/Qa - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Draft · **Stage:** Requirements\n\n**Stages**\n\n| Stage | Status | Output | Challenges |\n|---|---|---|---|\n| Requirements | In progress | R | |\n' >"$QF/Qa - Tech Plan.md"
 bash "$WS" --tsv "$QF" >"$T/rows"; has "workflow-state: questions wait" "$T/rows" "1 question waits for a decision."
 
 echo "# decide.sh"
@@ -2801,7 +2850,7 @@ expect "show through decide.sh" 0 bash "$DEC" show "$DD" CH3; has "show lists th
 expect "not a decision document" 2 bash "$DEC" show "$DF/../rows" CH1
 expect "an empty folder has nothing pending" 0 bash "$DEC" status "$T/stg"; has "nothing open" "$T/out" "open=0"
 # workflow-state.sh says so on a draft plan
-printf -- '- **Status:** Draft · **Stage:** Requirements\n\n**Stages**\n\n| Stage | Status | Output | Challenges |\n|---|---|---|---|\n| Requirements | Challenge pending | R | |\n' >"$DF/Ch - Comprehensive Tech Plan.md"
+printf -- '- **Status:** Draft · **Stage:** Requirements\n\n**Stages**\n\n| Stage | Status | Output | Challenges |\n|---|---|---|---|\n| Requirements | Challenge pending | R | |\n' >"$DF/Ch - Tech Plan.md"
 bash "$WS" --tsv "$DF" >"$T/rows"; has "workflow-state: challenges wait" "$T/rows" "1 challenge waits for a decision."
 bash "$CHS" decide "$DD" CH3 accept >/dev/null
 bash "$WS" --tsv "$DF" >"$T/rows"; has "workflow-state: decided ones wait to be applied" "$T/rows" "2 challenges wait to be applied."

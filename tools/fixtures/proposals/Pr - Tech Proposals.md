@@ -1,7 +1,7 @@
 # Pr: Tech Proposals
 
 The options weighed for each decision in this plan, laid out for review. The
-decisions are recorded in the [Comprehensive Tech Plan](<Pr - Comprehensive Tech Plan.md>).
+decisions are recorded in the [Tech Plan](<Pr - Tech Plan.md>).
 
 - **Last updated:** 2026-11-01 10:00
 - **Statuses:** `Open` waiting for a decision · `Default applied` recommendation

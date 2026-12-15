@@ -27,7 +27,8 @@ cited    ID<TAB>count<TAB>first line, for every ID mentioned. Ranges such as
          "R3–R6", "R3-6" and "§1–§4" cite every ID in between.
 xref     UNDEFINED<TAB>ID<TAB>line: cited in <citing> but defined in none of
          the defining docs. UNCITED<TAB>ID<TAB>line: defined (with a prefix in
-         --prefixes, default all) but never cited in <citing>.
+         --prefixes, default all) but never cited in <citing>. <citing> may be
+         named again as a defining doc: its own definitions then count.
 gloss    ID<TAB>words for each ID (ranges expand): what the item says, in a
          short phrase taken from the document, never written from memory. An
          ID the document does not define prints "ID<TAB>?" and the exit is 1.
@@ -48,7 +49,8 @@ linkify  Rewrite the bare single-ID cites in <doc> as links to the item in the
          left alone. Safe to run again.
 index    ID<TAB>file<TAB>line<TAB>form<TAB>gloss for every ID a feature folder's
          documents define, one row per ID, taken from the document that owns
-         its prefix: R S C CD NB § the Comprehensive Tech Plan; A the plan, or
+         its prefix: R S C CD NB § the Tech Plan (or, in an older folder, the
+         Comprehensive Tech Plan; the old short summary owns none); A the plan, or
          the Lite Brief when there is no plan; P the Tech Proposals; CH the
          Challenges; T WU the Task Breakdown, or the Lite Brief; H the Debug
          Log (.tt/<Prefix> - Debug/debug-log.md); D the Task Status. file is
@@ -290,13 +292,15 @@ case "$cmd" in
 		citing=$1
 		shift
 		awk -v PREFIXES="$prefixes" "$LIB"'
-		function cite(id, ln) { if (FILENAME == CITING && !(id in cited)) { cited[id] = ln; corder[++nc] = id } }
+		# The citing document is read for its cites the first time; named again as a defining
+		# document, it is read a second time for its own definitions.
+		function cite(id, ln) { if (FILENAME == CITING && PASS == 1 && !(id in cited)) { cited[id] = ln; corder[++nc] = id } }
 		function prefix(id,   p) { p = id; sub(/[0-9]+[a-z]?$/, "", p); return p }
 		BEGIN { if (PREFIXES != "") { np = split(PREFIXES, ps, ","); for (i = 1; i <= np; i++) want[ps[i]] = 1 } }
-		FNR == 1 { FENCE = ""; if (NR == 1) CITING = FILENAME }
+		FNR == 1 { FENCE = ""; if (NR == 1) CITING = FILENAME; PASS = ++seen[FILENAME] }
 		{
 			l = clean($0); if (in_fence(l)) next
-			if (FILENAME == CITING) scan(strip_code(l), FNR)
+			if (FILENAME == CITING && PASS == 1) scan(strip_code(l), FNR)
 			else { id = definition(l); if (id != "" && !(id in defd)) { defd[id] = FNR; dorder[++nd] = id } }
 		}
 		END {
@@ -453,13 +457,13 @@ case "$cmd" in
 		awk -v DIR="$dir" -v OUT="$tmp" "$LIB"'
 		# The kinds of document that own each prefix, best first.
 		function owners(p) {
-			if (p == "A") return "Comprehensive Tech Plan|Lite Brief"
+			if (p == "A") return "Tech Plan|Comprehensive Tech Plan|Lite Brief"
 			if (p == "T" || p == "WU") return "Task Breakdown|Lite Brief"
 			if (p == "P") return "Tech Proposals"
 			if (p == "CH") return "Challenges"
 			if (p == "H") return "Debug Log"
 			if (p == "D") return "Task Status"
-			return "Comprehensive Tech Plan"
+			return "Tech Plan|Comprehensive Tech Plan"
 		}
 		# The part of a document name after its last " - ", e.g. "Challenges".
 		function kindof(f,   n) {
@@ -467,6 +471,8 @@ case "$cmd" in
 			if (n == "debug-log") return "Debug Log"
 			if (!index(n, " - ")) return ""
 			while (match(n, / - /)) n = substr(n, RSTART + 3)
+			# the old short summary of a plan, written before the rename, owns no IDs
+			if (n == "Tech Plan" && SUMMARY_) return "Tech Plan summary"
 			return n
 		}
 		function rank(p, k,   n, o, i) { n = split(owners(p), o, "|"); for (i = 1; i <= n; i++) if (o[i] == k) return i; return 0 }
@@ -482,7 +488,8 @@ case "$cmd" in
 				best[id] = r; row[id] = id "\t" rel "\t" defline[id] "\t" kind[id] "\t" gl[id]
 			}
 		}
-		FNR == 1 { if (NR > 1) end_file(); reset_doc(); FILE_ = FILENAME }
+		FNR == 1 { if (NR > 1) end_file(); reset_doc(); SUMMARY_ = 0; FILE_ = FILENAME }
+		FNR <= 40 && index($0, "**Mirrors revision:**") { SUMMARY_ = 1 }
 		{ load_line($0) }
 		END { if (NR > 0) end_file(); for (id in row) { print row[id] > OUT; n++ }; exit (n > 0 ? 0 : 1) }' "${files[@]}" || rc=$?
 		LC_ALL=C sort -t "$(printf '\t')" -k2,2 -k3,3n "$tmp"

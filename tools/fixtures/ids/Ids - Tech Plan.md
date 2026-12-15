@@ -1,4 +1,4 @@
-# Ids: Comprehensive Tech Plan
+# Ids: Tech Plan
 
 - **Status:** Signed off 2026-10-01 · **Revision:** 1
 - **ID key:** `R` Requirements · `A` Chosen Approach · `S` Scope / Non-Goals · `C` Constraints

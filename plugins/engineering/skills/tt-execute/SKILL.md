@@ -33,8 +33,8 @@ metadata:
 below changes.
 
 If the argument is missing, or isn't a Task Status document, ask and stop. Do
-not guess from the working tree. If you're handed a Comprehensive Tech Plan,
-that's `/tt-task-breakdown`.
+not guess from the working tree. If you're handed a Tech Plan, that's
+`/tt-task-breakdown`.
 
 ## How to run this skill
 

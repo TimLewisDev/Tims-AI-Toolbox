@@ -1,7 +1,7 @@
 # Brief: audit what a script can't about a Task Breakdown's coverage
 
 You check, with fresh eyes, the two things about a Task Breakdown's coverage
-of its Comprehensive Tech Plan that need judgement. `coverage.sh` has already
+of its Tech Plan that need judgement. `coverage.sh` has already
 checked everything mechanical (steps, tasks, units, "Done when" items, IDs,
 files, planning IDs, leftover markers) and written the Coverage section; don't
 redo any of it, and fix nothing.

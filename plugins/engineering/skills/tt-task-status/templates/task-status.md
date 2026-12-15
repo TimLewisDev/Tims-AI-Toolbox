@@ -25,7 +25,7 @@ edits this structure in place.
 3. Waiting on the engineer: <checks or decisions, or nothing>.
 4. Next action: <one concrete action, e.g. "Start T08 — Load saved settings (Agent)" or "Validate WU3 (Agent + Engineer)">.
 
-**Documents:** Comprehensive tech plan <link> · Task Breakdown <link> · Repo `<path>`
+**Documents:** Tech plan <link> · Task Breakdown <link> · Repo `<path>`
 
 # Work Unit Board
 | ID | Outcome | Tasks | Validated by | Status | Notes |

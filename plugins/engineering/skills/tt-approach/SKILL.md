@@ -8,7 +8,7 @@ description: >
   patterns, effort signals, unknowns), weighs the tradeoffs and probes the
   ones the engineer favours, then writes the choice as a proposal in the Tech
   Proposals doc and asks the engineer to decide. Records the Chosen Approach
-  (A) and the Rejected Alternatives in the draft Comprehensive Tech Plan, with
+  (A) and the Rejected Alternatives in the draft Tech Plan, with
   a proposal for every real sub-choice. Ends on the engineer's confirmation,
   ready for the stage's adversary challenge. Normally run by
   tt-adversarial-plan; can be run on its own.

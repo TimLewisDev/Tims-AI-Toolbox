@@ -15,9 +15,10 @@ holds only what is specific to that stage; everything shared lives here. Read
 `orchestration.md` (beside this file) as well: the output budget, drafts on
 disk, stall recovery, subagents and scripts apply throughout.
 
-`<common>` is this folder. `<plan>` is the draft
-`<Prefix> - Comprehensive Tech Plan.md`, and `<draft>` is its draft folder
-`<plan folder>/.tt/<Prefix> - Plan/`.
+`<common>` is this folder. `<plan>` is the draft `<Prefix> - Tech Plan.md`
+(an older folder's is `<Prefix> - Comprehensive Tech Plan.md`;
+`<common>/scripts/plan-doc.sh <folder> <prefix>` prints the right one), and
+`<draft>` is its draft folder `<plan folder>/.tt/<Prefix> - Plan/`.
 
 ## Role
 
@@ -63,17 +64,19 @@ Critical Decision.
 | Document | Written by | Audience | Purpose |
 |---|---|---|---|
 | **Familiarisation** | `tt-familiarisation-doc` | engineer, and the Requirements stage | How the part of the codebase the engineer cares about works today. Description, not agreement. |
-| **Comprehensive Tech Plan** | the planning stages; amended only through `tt-tech-plan-review` once signed off | `tt-task-breakdown`, and the engineer as reference | The single authority: requirements, approach, scope, non-goals, constraints, decisions, repo facts and the full implementation design. |
+| **Tech Plan** | the planning stages; amended only through `tt-tech-plan-review` once signed off | `tt-task-breakdown`, human reviewers (its **In short** paragraph), and the engineer as reference | The single authority: requirements, approach, scope, non-goals, constraints, decisions, repo facts and the full implementation design. |
 | **Tech Proposals** | the planning stages, following `tt-tech-proposals`' rules | human reviewers | Every decision point's options, laid out for review, with the outcome. |
 | **Challenges** | `tt-adversarial-plan` (from the adversary subagents) | human reviewers | What each stage's adversary attacked, the evidence, and how the engineer resolved it. |
 | **Future Iterations** | `tt-plan-signoff` (a subagent) | engineer | Adjacent work that came up and was deliberately left out. |
-| **Tech Plan** | `tt-tech-plan` (a subagent at hand-off) | human reviewers | A brief summary that mirrors the comprehensive plan and adds nothing. |
 
 **Location and naming.** All the documents share one folder, chosen with the
 engineer (an Obsidian vault, or a folder in the repo), and one prefix, usually
-the feature name: `<Prefix> - Familiarisation.md`, `<Prefix> - Comprehensive
-Tech Plan.md`, `<Prefix> - Tech Plan.md`, `<Prefix> - Tech Proposals.md`,
-`<Prefix> - Challenges.md`, `<Prefix> - Future Iterations.md`. Match sibling
+the feature name: `<Prefix> - Familiarisation.md`, `<Prefix> - Tech Plan.md`,
+`<Prefix> - Tech Proposals.md`, `<Prefix> - Challenges.md`, `<Prefix> - Future
+Iterations.md`. A folder written before the plan was renamed holds it as
+`<Prefix> - Comprehensive Tech Plan.md`, and may also hold an old short summary
+as `<Prefix> - Tech Plan.md` (it has a `**Mirrors revision:**` line). That
+summary is not the plan; `plan-doc.sh` skips it. Match sibling
 documents' conventions: header or tag block, and link style (Obsidian
 `[[wiki-links]]` in a vault, relative Markdown links elsewhere).
 
@@ -82,15 +85,15 @@ renumbered or reused.
 
 | Prefix | Meaning | Owned by | Written as |
 |---|---|---|---|
-| `R` | Requirements | Comprehensive Tech Plan | item |
-| `A` | Chosen Approach (a Lite Brief's acceptance items when there is no plan) | Comprehensive Tech Plan, or Lite Brief | item |
-| `S` | Scope / Non-Goals | Comprehensive Tech Plan | item |
-| `C` | Constraints | Comprehensive Tech Plan | item |
-| `CD` | Resolved Critical Decisions (Blocking) | Comprehensive Tech Plan | row |
-| `NB` | Non-Blocking Review Items | Comprehensive Tech Plan | row |
+| `R` | Requirements | Tech Plan | item |
+| `A` | Chosen Approach (a Lite Brief's acceptance items when there is no plan) | Tech Plan, or Lite Brief | item |
+| `S` | Scope / Non-Goals | Tech Plan | item |
+| `C` | Constraints | Tech Plan | item |
+| `CD` | Resolved Critical Decisions (Blocking) | Tech Plan | row |
+| `NB` | Non-Blocking Review Items | Tech Plan | row |
 | `P` | Proposals in the Tech Proposals doc | Tech Proposals | heading |
 | `CH` | Challenges in the Challenges doc | Challenges | heading |
-| `§N` | Implementation Plan step N | Comprehensive Tech Plan | heading |
+| `§N` | Implementation Plan step N | Tech Plan | heading |
 | `WU`, `T` | Work units and tasks | Task Breakdown, or Lite Brief | heading |
 | `H` | Debug hypotheses | Debug Log | row |
 | `D` | Decisions taken while building | Task Status | row |
@@ -104,8 +107,8 @@ three forms, so a reader or a link can always find it:
   lowercase as a block id (`- **R12:** <statement> ^r12`);
 - **row:** a table row whose first cell is the ID (`| CD2 | … |`).
 
-The same ID in another document (an "at a glance" row, the Tech Plan's
-summary) is a copy, never the definition. `ids.sh index "<folder>"` lists every
+The same ID in another document (an "at a glance" row, the plan's
+**In short** paragraph) is a copy, never the definition. `ids.sh index "<folder>"` lists every
 ID a feature folder defines, with its owning document, line and form.
 
 **Saying what an ID means.** A bare `R12` tells the engineer nothing without
@@ -120,9 +123,9 @@ the plan open, so:
   bare single-ID cites into links (run it on a document after writing it;
   running it again changes nothing). Do not hand-write the links: a link
   inside a table needs an escaped bar, which the script knows. Never run it on
-  the Comprehensive Plan or a Task Breakdown: their text is compared verbatim
-  (`donewhen.sh`, drift checks). It is for the Challenges, Tech Proposals and
-  Tech Plan documents.
+  the Tech Plan or a Task Breakdown: their text is compared verbatim
+  (`donewhen.sh`, drift checks). It is for the Challenges and Tech Proposals
+  documents.
 - **In the plan**, in any folder (a vault or not), each `R`, `A`, `S` and `C`
   bullet ends with its ID in lowercase as a block id, ` ^r12`, so a link can
   land on the bullet. A bullet that wraps takes it on its last line. Write it
@@ -131,10 +134,8 @@ the plan open, so:
   goes for a Lite Brief's acceptance items (`- **A1** <text> ^a1`). Only the
   links follow the folder's style; the block ids do not.
 
-**Sync.** The comprehensive plan carries a `Revision` number and a Change Log.
-The Tech Plan records which revision it mirrors (`Mirrors revision N`), and
-every line of it cites the IDs it summarises. `tt-tech-plan-review` relies on
-both.
+**Revisions.** The signed-off plan carries a `Revision` number and a Change
+Log. `tt-tech-plan-review` raises the one and adds to the other.
 
 ## The Consensus Ledger
 
@@ -154,7 +155,7 @@ The Ledger is the agreement so far, in five sections, each owned by one stage:
    proposal.
 
 **It lives on disk, in the draft plan.** From Setup on, `<plan>` exists with
-Status `Draft` (see `<common>/templates/comprehensive-plan.md`), and the Ledger
+Status `Draft` (see `<common>/templates/tech-plan.md`), and the Ledger
 sections *are* the plan's sections. Each agreed item is one small Edit, made as
 soon as it's agreed. Keep the Status line's `Stage` and `Next`, and the Stages
 table, current as you go, so a resumed session knows where it was.
@@ -226,7 +227,7 @@ the engineer can change the session's model. Carry on either way.
 | 3 | Approach | `tt-approach` | `A`, Rejected Alternatives, proposals |
 | 4 | Technical Design | `tt-technical-design` | Repo Facts, `CD`, `NB`, Implementation outline |
 | 5 | Whole plan | (a challenge only, run by the orchestrator) | — |
-| 6 | Sign-off | `tt-plan-signoff` | signed-off plan, Tech Plan, Future Iterations |
+| 6 | Sign-off | `tt-plan-signoff` | signed-off plan (with In short), Future Iterations |
 
 **Left-out stages.** A stage whose row is `Skipped: not selected` is passed
 over by the loop and the sign-off gate, and has no challenge or `plan.*_closed`

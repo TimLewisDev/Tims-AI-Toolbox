@@ -42,6 +42,7 @@ dir=$1; [ "${dir%/}" != "" ] && dir=${dir%/}
 here=${0%[/\\]*}
 [ "$here" = "$0" ] && here=.
 . "$here/decide-lib.sh"
+. "$here/plan-doc.sh"
 
 # field <file> <regex>: sets REPLY to the first line matching the regex, without
 # CR (empty when none does)
@@ -116,7 +117,7 @@ for f in "$dir"/*" - "*.md; do
 	[ -f "$f" ] || continue
 	b=${f##*/}
 	case $b in
-	*" - Comprehensive Tech Plan.md" | *" - Task Status.md" | *" - Task Breakdown.md" | *" - Familiarisation.md" | *" - Lite Brief.md" | *" - Debug Report.md")
+	*" - Tech Plan.md" | *" - Comprehensive Tech Plan.md" | *" - Task Status.md" | *" - Task Breakdown.md" | *" - Familiarisation.md" | *" - Lite Brief.md" | *" - Debug Report.md")
 		list+=("${b% - *}") ;;
 	esac
 done
@@ -141,8 +142,8 @@ if [ -z "$prefixes" ]; then
 else
 	dl_waiting_all "$dir"
 	while IFS= read -r p; do
-		plan="$dir/$p - Comprehensive Tech Plan.md"; st="$dir/$p - Task Status.md"
-		bd="$dir/$p - Task Breakdown.md"; tp="$dir/$p - Tech Plan.md"
+		plan_doc "$dir" "$p"; plan=$REPLY; st="$dir/$p - Task Status.md"
+		bd="$dir/$p - Task Breakdown.md"
 		fam="$dir/$p - Familiarisation.md"; log="$dir/.tt/$p - Familiarisation/focus-log.md"
 		lb="$dir/$p - Lite Brief.md"; dlog="$dir/.tt/$p - Debug/debug-log.md"; drep="$dir/$p - Debug Report.md"
 		if [ -f "$st" ]; then
@@ -158,7 +159,7 @@ else
 			fi
 		elif [ -f "$lb" ]; then
 			row "$p" primary lite-brief tt-execute-lite "" "${lb#./}" "lite brief written; not started.${DL_WAIT[$p]-}"
-		elif [ -f "$plan" ]; then
+		elif [ -n "$plan" ]; then
 			field "$plan" 'Status:'; status=$REPLY
 			if [[ $status == *Draft* ]]; then
 				s=$(stage "$plan")
@@ -170,12 +171,6 @@ else
 			else
 				row "$p" primary signed-off tt-task-breakdown "" "${plan#./}" "plan signed off; ready to break down.${DL_WAIT[$p]-}"
 				row "$p" alt signed-off tt-tech-plan-review "" "${plan#./}" "or review or change the plan first:"
-			fi
-			field "$plan" 'Revision:'; num_after 'Revision:'; rev=$REPLY
-			if [ -f "$tp" ] && [ -n "$rev" ]; then
-				field "$tp" 'Mirrors revision'; num_after 'Mirrors revision:'; mir=$REPLY
-				[ -n "$mir" ] && [ "$mir" -lt "$rev" ] &&
-					row "$p" warn signed-off tt-tech-plan "" "${plan#./}" "The Tech Plan mirrors revision $mir; the plan is at $rev."
 			fi
 		elif [ -f "$fam" ]; then
 			row "$p" primary explored tt-adversarial-plan "" "${fam#./}" "explored and written up; no plan yet."

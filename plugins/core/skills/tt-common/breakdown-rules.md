@@ -17,13 +17,13 @@ the `tt-common` folder.
 
 1. Existing codebase, on the plan's base branch
 2. Explicit engineer instructions
-3. The Comprehensive Tech Plan, then the Future Iterations doc it links
+3. The Tech Plan, then the Future Iterations doc it links
 4. The Task Breakdown
 
 A card never overrides the plan. If a card and the plan disagree, the plan
 wins: correct the card and log the amendment. If the plan and the codebase
 disagree, escalate a Critical Decision. The plan itself only changes through
-`tt-tech-plan-review`, so its brief Tech Plan and Proposals stay in sync.
+`tt-tech-plan-review`, so its Proposals and Future Iterations stay in step.
 
 ## The two documents
 
@@ -43,9 +43,10 @@ result file, and `tt-execute` records it.
 There is no separate validation document. Validation instructions are given
 to the engineer inline, in chat, when a unit is validated.
 
-**Location and naming.** Put both beside the comprehensive plan and follow its
-naming: `<Prefix> - Comprehensive Tech Plan.md` → `<Prefix> - Task
-Breakdown.md` and `<Prefix> - Task Status.md`. Match the sibling documents'
+**Location and naming.** Put both beside the plan and follow its naming:
+`<Prefix> - Tech Plan.md` → `<Prefix> - Task Breakdown.md` and `<Prefix> -
+Task Status.md`. (An older folder's plan is `<Prefix> - Comprehensive Tech
+Plan.md`; the prefix is the same.) Match the sibling documents'
 conventions: header or tag block, and link style (Obsidian `[[wiki-links]]` in
 a vault, relative Markdown links elsewhere). Confirm the location before
 writing.
@@ -210,7 +211,7 @@ together are defined in `tt-task-status`.
 ## Shared guardrails
 
 - Slice the design; never change it.
-- Never fabricate. Every card and unit detail traces to the comprehensive plan
+- Never fabricate. Every card and unit detail traces to the plan
   or code verified on the base branch. Unknowns become questions.
 - Validate only at work-unit level. Never validate, or mark `Done`, a single
   task on its own.

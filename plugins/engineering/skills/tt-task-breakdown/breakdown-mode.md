@@ -62,7 +62,7 @@ apply.
   `Build / check` value without its `(proposed)` prefix, and says "(proposed,
   from the repo's instructions)" when it was marked.
 - **Context pack.** `context.md` names the stand-in as the plan, revision 1,
-  and says there is no Future Iterations, Tech Plan or Tech Proposals document.
+  and says there is no Future Iterations or Tech Proposals document.
 - **Skeleton.** The first line is
   `- Plan: <absolute path of mini-plan.md> · revision 1 · BASE_SHA <sha>`. There
   is one `### From §1.` section; every task traces to `§1`.
@@ -96,7 +96,7 @@ apply.
   sub-bullet is an item whose text is "<parent text> <child text>". Use it in
   the Done-when map.
 - Write `<draft>/context.md` (about 100 lines; no plan content beyond
-  pointers): plan, Future Iterations, Tech Plan and Proposals paths; plan
+  pointers): plan, Future Iterations and Proposals paths; plan
   revision; repo path, base branch and `BASE_SHA`; the link style (say
   "Obsidian [[wiki-links]]" or "Markdown links": the scripts read it) and a
   sample header block from the sibling docs; the Build check; the repo rules

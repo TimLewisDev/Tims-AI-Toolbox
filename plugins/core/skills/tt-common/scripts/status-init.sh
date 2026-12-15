@@ -81,7 +81,7 @@ if [ -n "$label" ]; then
 elif [ -z "$planlink" ] && [ -n "$srclink" ]; then
 	docs="Brief log $srclink · Task Breakdown $bdlink"
 else
-	docs="Comprehensive tech plan ${planlink:-(see the breakdown header)} · Task Breakdown $bdlink"
+	docs="Tech plan ${planlink:-(see the breakdown header)} · Task Breakdown $bdlink"
 fi
 first=$(awk 'NR > 3 && /^\| WU/ { split($0, c, "|"); gsub(/ /, "", c[2]); print c[2]; exit }' "$work/boards")
 case "$branch" in *" "* | "") brline="- Branch: ${branch:-unknown} (base \`${base:-?}\`)" ;; *) brline="- Branch: \`$branch\` (base \`${base:-?}\`)" ;; esac
