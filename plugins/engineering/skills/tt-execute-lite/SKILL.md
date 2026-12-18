@@ -155,6 +155,11 @@ work the tasks in ID order as their dependencies allow, back to back, without
 per-task confirmation. Stop at every Critical Decision and every Engineer task.
 Tasks run one at a time.
 
+**Coder mode.** Once, run `bash "<scripts>/coder-mode.sh" verify` and
+`bash "<scripts>/coder-mode.sh" critics` (no script or no setting: `per-unit` and
+`none`, and everything below is as written). `verify` changes step 5.4;
+`critics` adds task step 7.
+
 ## 4. Each task
 
 1. **Pre-flight.** `md-section.sh get "<brief>" "### T01 —" | verify-refs.sh --worktree --only-problems -`.
@@ -191,7 +196,19 @@ Tasks run one at a time.
    earlier decision, stop and ask (§8): **Revise the brief now** (invoke
    `tt-lite-brief` with `revise "<brief>"`) · **Stop here** (give
    `/tt-lite-brief revise "<brief>"` once).
-7. **Next.** The unit's next task, or step 5 if this was the last.
+7. **Critics** (only when `critics` is not `none`). Spawn read-only critics in the
+   background (model and effort from `model-config.sh get critic`), given the card,
+   `task-files.sh diff` and the repo: `<skill>/../tt-execute/briefs/critic-correctness.md`
+   and `critic-conventions.md`. Each writes `<run>/critics/T01-<name>.md`
+   (findings or "no findings") and never edits. Collect them before step 5.
+   `auto`: send each real finding to the task's coder (SendMessage), then repeat
+   the scope check. `choose`: write one question list
+   `<feature folder>/.tt/<Prefix> - Questions/critics-T01.md` (one question per
+   finding; options **apply**, **skip**, **apply with a note**), say how many wait
+   and end your turn; send the applied ones to the coder on return. `end`: leave the
+   files, and present them once after validation (before step 6): **Apply them**
+   (a fix task each) · **Leave them**.
+8. **Next.** The unit's next task, or step 5 if this was the last.
 
 ## 5. Validate the unit
 
@@ -210,7 +227,13 @@ current unit. When every task in it is `Implemented`:
    attempt file in the same format.
 3. **Record and report.** `status-record.sh "<status>" validation <WU> --file "<run>/validation/<WU>-attempt<n>/attempt.md"`;
    report each agent check inline: what was run, passed or failed, the evidence.
-4. If the unit needs the engineer, run `bash "<scripts>/decide.sh" mode` first,
+4. **Verification setting.** If `verify` is `off`: don't ask the engineer; record
+   each pending engineer check as waived (`status-record.sh "<status>" check <WU> <n> waived --evidence "waived by the coder setting (verification off)"`)
+   and treat the unit as validated if the agent checks passed. If `agent`: run
+   `bash "<scripts>/coder-mode.sh" unit-pause --engineer-pending <n> --agent-failed <n> --files <n> --scope-flag <0|1>`;
+   on `go`, as `off`; on `pause: <reason>`, say it in one line and carry on below.
+   A failed agent check is handled by the fix steps whatever the setting.
+   If the unit needs the engineer, run `bash "<scripts>/decide.sh" mode` first,
    then `validation-checklist.sh "<brief>" "<status>" <WU>`, which
    gathers the open Engineer checks, the unit's engineer steps and the tasks'
    To validate notes. **In `elsewhere` mode, never print the checklist in the

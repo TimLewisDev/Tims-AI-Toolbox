@@ -149,6 +149,12 @@ With `status`, stop here.
 
 ## 4. Choose the next work
 
+**Coder mode.** Once, at the start, run `bash "<scripts>/coder-mode.sh" verify` and
+`bash "<scripts>/coder-mode.sh" critics` (a toolbox without the script, or no
+setting, gives `per-unit` and `none`: everything below behaves as written).
+`verify` says how a validated unit is handled (step 6.8); `critics` says whether
+critic agents read each task's diff (step 5.5) and what happens with what they find.
+
 - Finish the current unit (all its tasks, then its validation) before starting
   another.
 - Otherwise take the first `Todo` unit whose dependencies are all `Done`.
@@ -206,7 +212,27 @@ With `status`, stop here.
    file when it finishes. If it can't be continued, spawn a new one with the
    handoff, the decision, and "inspect `git diff` on the card's Files to see
    the work so far".
-7. **Next.** Continue with the unit's next task, or go to step 6 of this
+5. **Critics** (only when `critics` is not `none`). After the task is recorded,
+   spawn the critics in the background, each read-only (model and effort from
+   `model-config.sh get critic`), given the task card, `task-files.sh diff` and the
+   repo: `<skill>/briefs/critic-correctness.md` and `<skill>/briefs/critic-conventions.md`.
+   Each writes `<run>/critics/T07-<correctness|conventions>.md` (findings only, or
+   "no findings"); they never edit. Don't wait for them before starting the next
+   task, but collect them before the unit is validated. What happens to findings:
+   - `auto`: send each real finding back to the task's coder (SendMessage, as in
+     step 6 of this procedure; a new coder with the handoff if it can't be
+     continued), then run the scope check again. Say in a line what was applied.
+   - `choose`: write the findings as the question list
+     `<feature folder>/.tt/<Prefix> - Questions/critics-T07.md`
+     (`<common>/question-lists.md`; one question per finding, options **apply**
+     (recommended when the finding is clear), **skip**, **apply with a note**
+     (`note`)), say how many wait and end your turn, as validation does in
+     `elsewhere` mode. On return, send the applied ones to the coder.
+   - `end`: leave the files in `<run>/critics/`. After the last unit is
+     validated (before step 9), present them once, grouped by task, and ask
+     (`<common>/orchestration.md` §8): **Apply them** (a fix task for each, through
+     the amendment rules) · **Leave them**.
+6. **Next.** Continue with the unit's next task, or go to step 6 of this
    procedure ("Validate the work unit") if this was the last.
 
 **Two at once (optional).** Two Agent tasks may run side by side only when all
@@ -240,7 +266,16 @@ When every task in the unit is `Implemented`:
 3. **Record and report.** `status-record.sh <status> validation WU3 --file <run>/validation/WU3-attempt<n>/attempt.md`.
    Report the agent results inline: the check, what was run, passed or failed,
    and the evidence (the rows `run-checks.sh` printed).
-4. If the unit needs the engineer, run `bash "<scripts>/decide.sh" mode` first,
+4. **Verification setting.** If `verify` is `per-unit` (or the script is
+   missing), go on to the engineer's checks below. If it is `off`: don't ask the
+   engineer. Record each pending engineer check as waived
+   (`status-record.sh <status> check WU3 <n> waived --evidence "waived by the coder setting (verification off)"`)
+   and treat the unit as validated if the agent checks all passed. If it is
+   `agent`: run `bash "<scripts>/coder-mode.sh" unit-pause --engineer-pending <n> --agent-failed <n> --files <changed files in the unit> --scope-flag <1 if any scope check this unit found something off the card, else 0>`;
+   on `go`, treat it as `off`; on `pause: <reason>`, say the reason in one line and
+   go on to the engineer's checks below. A failed agent check is handled by
+   step 7 whatever the setting.
+   If the unit needs the engineer, run `bash "<scripts>/decide.sh" mode` first,
    then draft the checklist with
    `validation-checklist.sh <breakdown> <status> WU3`. It gathers the open
    Engineer checks, the unit's engineer steps and its tasks' To validate notes.
@@ -289,6 +324,12 @@ When every task in the unit is `Implemented`:
 8. Stop and report: the unit's check results, what changed, and the next unit.
    **Started for one section.** Run `bash "<common>/scripts/section.sh" stops`. If it exits 0, run `bash "<common>/scripts/section.sh" done "<feature folder>" "tt-execute"`, say in one line what you finished and where it is written, and stop. Ask no what-next question, offer no other skill, and do not invoke one. If it exits 1, carry on as below.
    Report as this step says, but leave out the next-unit question; when `status-set.sh` reported `header State: Complete`, run step 9 first (the celebration and the closing lines), then record `done`.
+   **Unit validated without the engineer** (`verify` `off`, or `agent` on `go`): no
+   stop. Say the unit's results in two lines, and take the next unit straight
+   away (step 4's question is not asked; this is the engineer's standing choice),
+   or run step 9 if it was the last. Stop only on a Critical Decision, a failed
+   check, a `choose` critic list or a `pause`. Run `section.sh done` only when the
+   build ends or stops.
    If there is a next unit, finish with step 4's question for it (**Start
    WU4** · **Continue in a new session** · **Not now**; the status is already
    written, so a new session is named `<Prefix> : Build` and resumes from it).

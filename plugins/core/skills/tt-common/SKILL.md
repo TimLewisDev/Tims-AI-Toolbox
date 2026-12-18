@@ -68,6 +68,7 @@ Support files for the `tt-*` skills. Nothing here runs on its own.
 | `keep-earlier.sh` | Copy a file aside into `.tt/<prefix> - Earlier versions/<stamp>/` before a skill writes over it |
 | `brief-log.sh` | Write a minimal Focus Log from a signed-off plan or a ticket, so `tt-lite-brief` and `tt-task-breakdown` can start with no Familiarisation; `mini-plan` turns a log into the stand-in plan the breakdown scripts read |
 | `section.sh` | Say whether a skill was started for one section (`TT_SECTION`) and so stops at its own end; record that it finished in `.tt/section-finished.tsv` |
+| `coder-mode.sh` | Say how the coder behaves for a build: how the engineer verifies a work unit (`TT_VERIFY`: `per-unit`, `off`, `agent`) and what happens with critic agents' findings (`TT_CRITICS`: `none`, `auto`, `choose`, `end`); `unit-pause` decides a unit for `agent` mode |
 | `run-checks.sh` | Run a work unit's `checks` block; save logs and write the validation attempt |
 | `validation-checklist.sh` | Draft a unit's engineer checklist from its block, its latest attempt and its tasks' To validate notes |
 | `execute-load.sh` | Print what `tt-execute` reads to start: the status header, Resume Here and boards, the breakdown header and Work Units, the current unit's block |

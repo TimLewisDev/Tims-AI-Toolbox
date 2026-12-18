@@ -1204,6 +1204,23 @@ bash "$BRK" show --tsv "$BF" >"$T/o2"; has "not skippable, with the reason" "$T/
 bash "$BRK" clear "$BF" >/dev/null
 unset TT_EVENTS_HOME; export TT_EVENTS_HOME="$T/events"
 
+echo "# coder-mode.sh"
+CM="$S/coder-mode.sh"
+[ "$(env -u TT_VERIFY bash "$CM" verify)" = per-unit ] && ok "verify defaults to per-unit" || bad "verify defaults to per-unit"
+[ "$(env TT_VERIFY=off bash "$CM" verify)" = off ] && ok "verify off" || bad "verify off"
+[ "$(env TT_VERIFY=agent bash "$CM" verify)" = agent ] && ok "verify agent" || bad "verify agent"
+[ "$(env TT_VERIFY=nonsense bash "$CM" verify)" = per-unit ] && ok "verify: an unknown value is per-unit" || bad "verify: an unknown value is per-unit"
+[ "$(env -u TT_CRITICS bash "$CM" critics)" = none ] && ok "critics defaults to none" || bad "critics defaults to none"
+for c in auto choose end; do [ "$(env TT_CRITICS=$c bash "$CM" critics)" = "$c" ] && ok "critics $c" || bad "critics $c"; done
+[ "$(env TT_CRITICS=nonsense bash "$CM" critics)" = none ] && ok "critics: an unknown value is none" || bad "critics: an unknown value is none"
+[ "$(bash "$CM" unit-pause)" = go ] && ok "unit-pause: nothing to stop for is go" || bad "unit-pause: nothing to stop for is go"
+bash "$CM" unit-pause --engineer-pending 2 >"$T/o"; has "unit-pause: engineer checks pause" "$T/o" "pause: 2 check(s) need the engineer"
+bash "$CM" unit-pause --agent-failed 1 --engineer-pending 2 >"$T/o"; has "unit-pause: a failed check comes first" "$T/o" "pause: 1 agent check(s) failed"
+bash "$CM" unit-pause --scope-flag 1 >"$T/o"; has "unit-pause: a scope flag pauses" "$T/o" "pause: a task changed files"
+bash "$CM" unit-pause --files 16 >"$T/o"; has "unit-pause: a large change pauses" "$T/o" "pause: 16 files changed"
+expect "unit-pause: a bad number is a usage error" 2 bash "$CM" unit-pause --files x
+expect "an unknown command is a usage error" 2 bash "$CM" nonsense
+
 echo "# section.sh"
 SEC="$S/section.sh"
 SECA="$T/sec-a"; SECB="$T/sec-b"; SECC="$T/sec-c"

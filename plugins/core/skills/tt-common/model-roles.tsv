@@ -22,6 +22,7 @@ brief-check	sub	2	tt-lite-brief	Tests a Lite Brief against the code	claude:sonne
 branch-review-group	sub	2	tt-branch-review	Reviews one group of changed files	claude:sonnet	-
 tt-requirements	main	2	tt-requirements	Interrogates the engineer to lock down requirements	claude:sonnet	-
 coder	sub	3	tt-execute, tt-execute-lite, tt-coder	Writes the code for one task	claude:sonnet	-
+critic	sub	3	tt-execute, tt-execute-lite	Reads one task's diff read-only and points out mistakes	claude:sonnet	-
 unit-writer	sub	3	tt-task-breakdown	Writes and verifies the cards of one work unit	claude:sonnet	-
 doc-writer	sub	3	tt-plan-signoff	Writes the Future Iterations doc from a signed-off plan	claude:sonnet	-
 plan-review-aux	sub	3	tt-tech-plan-review	Orients on the plan set; lists the impact of a change	claude:sonnet	-
