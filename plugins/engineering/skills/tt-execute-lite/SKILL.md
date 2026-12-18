@@ -152,7 +152,7 @@ command) · **Not now**. On **Not now**, say where it stands and give
 `/tt-execute-lite <brief>` once, then stop. With `confirmed`, don't ask: the
 engineer has just chosen to start. After **Start**,
 work the tasks in ID order as their dependencies allow, back to back, without
-per-task confirmation. Stop at every Critical Decision and every Engineer task.
+per-task confirmation. Stop at every Critical Decision and every Engineer task that goes to the engineer (task step 3 says which are tried with an agent first).
 Tasks run one at a time.
 
 **Coder mode.** Once, run `bash "<scripts>/coder-mode.sh" verify` and
@@ -173,8 +173,26 @@ Tasks run one at a time.
      (general-purpose, foreground) with that output, unchanged. It reads the
      card from the brief and writes `<run>/results/T01.md`. If the script
      fails, fill in `<skill>/../tt-execute/templates/handoff.md` by hand.
-   - **Engineer task:** show the card's Steps as a checklist and wait (not an
-     `AskUserQuestion`: §8). Then
+   - **Engineer task:**
+     1. *Try it with an agent first when the engineer isn't verifying* (`verify`
+        is `off`, or `agent` and nothing about the task needs a person): treat
+        it as an Agent task (the Agent bullet above), whatever the card says.
+        Only a step that truly needs a person (a device, an account or
+        credential, a visual or feel judgement, a decision) goes to the
+        engineer, and then only that step: the coder says which in its result
+        file, and the task is recorded as Blocked until the engineer answers.
+     2. *Otherwise the engineer does it.* Run `bash "<scripts>/decide.sh" mode`.
+        In `chat` mode show the card's Steps as a checklist and wait (not an
+        `AskUserQuestion`: §8). In `elsewhere` mode
+        the engineer is not watching this terminal, so **never print the
+        checklist and wait**: write it as the question list
+        `<feature folder>/.tt/<Prefix> - Questions/task-T01.md`
+        (`<common>/question-lists.md`; one question, its `ref` the task ID, its
+        context the Steps and what to report back, options **done**
+        (recommended), **blocked** (`note`: what stopped them) and **skip**
+        (`note`: why)), set the task `Blocked --note "waiting for the engineer"`,
+        say it waits and end your turn. On return, carry on from the answer.
+     Then
      `result-scaffold.sh "<brief>" T01 --run "<run>" > "<run>/results/T01.md"`,
      fill in its markers with what the engineer reports.
 4. **Scope check.** `task-files.sh diff "<brief>" "<run>" T01`. Exit `1` means a

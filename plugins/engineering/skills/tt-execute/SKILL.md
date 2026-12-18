@@ -169,7 +169,8 @@ critic agents read each task's diff (step 5.5) and what happens with what they f
   ask: the engineer has just chosen to start this unit.
 - Within the unit, work its tasks in ID order as their dependencies allow,
   back to back, without per-task confirmation. Stop at every Critical Decision
-  and every Engineer task. Pause between tasks only if the engineer asks.
+  and every Engineer task that goes to the engineer (step 5.3 says which are
+  tried with an agent first). Pause between tasks only if the engineer asks.
 
 ## 5. Each task
 
@@ -186,8 +187,26 @@ critic agents read each task's diff (step 5.5) and what happens with what they f
      (general-purpose, foreground) with that output, unchanged. It reads the
      card from the breakdown and writes its result to `<run>/results/T07.md`.
      If the script fails, fill in `<skill>/templates/handoff.md` by hand.
-   - **Engineer task:** show the card's Steps as a checklist and wait (not an
-     `AskUserQuestion`: `<common>/orchestration.md` §8). Then
+   - **Engineer task:**
+     1. *Try it with an agent first when the engineer isn't verifying* (`verify`
+        is `off`, or `agent` and nothing about the task needs a person): treat
+        it as an Agent task (the Agent bullet above), whatever the card says.
+        Only a step that truly needs a person (a device, an account or
+        credential, a visual or feel judgement, a decision) goes to the
+        engineer, and then only that step: the coder says which in its result
+        file, and the task is recorded as Blocked until the engineer answers.
+     2. *Otherwise the engineer does it.* Run `bash "<scripts>/decide.sh" mode`.
+        In `chat` mode show the card's Steps as a checklist and wait (not an
+        `AskUserQuestion`: `<common>/orchestration.md` §8). In `elsewhere` mode
+        the engineer is not watching this terminal, so **never print the
+        checklist and wait**: write it as the question list
+        `<feature folder>/.tt/<Prefix> - Questions/task-T07.md`
+        (`<common>/question-lists.md`; one question, its `ref` the task ID, its
+        context the Steps and what to report back, options **done**
+        (recommended), **blocked** (`note`: what stopped them) and **skip**
+        (`note`: why)), set the task `Blocked --note "waiting for the engineer"`,
+        say it waits and end your turn. On return, carry on from the answer.
+     Then
      `result-scaffold.sh <breakdown> T07 --run <run> > <run>/results/T07.md`,
      fill in its markers with what the engineer reports, and record it as in
      step 4.

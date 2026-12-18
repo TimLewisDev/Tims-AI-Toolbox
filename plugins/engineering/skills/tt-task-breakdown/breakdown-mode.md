@@ -145,8 +145,14 @@ Read `<skill>/templates/skeleton.md` once. Then, for each plan step in order,
 read that step (`md-section.sh get <plan> "§N."`) and append its tasks to
 `<draft>/skeleton.md`, applying the atomic rules in `<common>/breakdown-rules.md`:
 
-- prerequisites (ticket, branch, setup) become `T00`, `T00a`…; point to the
-  repo skill that performs one where it exists;
+- prerequisites become `T00`, `T00a`…, but only a prerequisite that is real work
+  nobody has done yet (a ticket, a service or tool to set up). **Never make the
+  branch, worktree or checkout a task**: the engineer's tooling has already put
+  the work on a branch (and usually a worktree), so record that branch in the
+  header's **Repo** line and write no task to create, switch or check it out.
+  Make a prerequisite an Agent task whenever an agent can do it, an Engineer
+  task only when it truly needs a person; point to the repo skill that performs
+  one where it exists;
 - every task: ID, title, executor, files (new / change), dependencies, the IDs
   it traces to, any **Confirm** items (what the plan leaves to "confirm when
   implementing"; if the answer could change the design, escalate now instead),

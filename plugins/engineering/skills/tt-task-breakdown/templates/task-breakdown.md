@@ -14,7 +14,7 @@ marker is stripped when the document is built.
 - **Tech plan:** <link> (plan read: revision <N>, <YYYY-MM-DD>)
 - **Also:** Future Iterations <link> · Tech Proposals <link>
 - **Task Status (resume here):** <link>
-- **Repo:** `<absolute path>` · base `<branch>` · working branch `<branch, or "created in T00">`
+- **Repo:** `<absolute path>` · base `<branch>` · working branch `<the branch the work is on>`
 - **Plan verified against:** `<base>` @ `<short sha>` on <YYYY-MM-DD>
 - **Build check:** <how the agent builds or compile-checks, from the repo's instructions or the engineer; or "engineer only">
 - **ID key:** <each prefix the plan uses and where it is defined>
